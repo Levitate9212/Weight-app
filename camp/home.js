@@ -5,7 +5,6 @@ const Camp = (() => {
   const H = CampHistory;
   const symbols = {
     upRight:'M6 18 18 6M6 6h12v12', left:'M15 5l-7 7 7 7', more:'M9 5l7 7-7 7',
-    pair:'M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 3.5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1',
     lantern:'M8 5a4 4 0 0 1 8 0M6 8h12l-2-3H8ZM8 8l-1 10h10L16 8m-9 10-2 3h14l-2-3M12 12v3',
     bridge:'M2 20V6m20 14V6M2 10q10 6 20 0M2 7q10 6 20 0M8 12v5m8-5v5M1 20q11-5 22 0',
     house:'M3 10 12 3l9 7v11h-7v-8h-4v8H3ZM16 6V3h3v6',
@@ -53,6 +52,7 @@ const Camp = (() => {
     hide('sNote',!note); $('sLane').parentElement.classList.add('hidden');
     const list = $('sList');
     list.replaceChildren();
+    list.scrollTop=0;
     for (const [label, value] of info) {
       const dt=document.createElement('dt'), dd=document.createElement('dd');
       dt.textContent=label; dd.textContent=value; list.append(dt,dd);
@@ -60,18 +60,23 @@ const Camp = (() => {
     $('sheet').classList.add('open'); $('sheetBack').classList.add('open');
     navPush(closeMedalSheet);
   }
-  function showLevels() {
+  function showStreaks() {
     const {pair,current,best,next} = series;
-    const info=pair ? [['Сейчас',days(current)],['Рекорд',days(best)]] : [];
+    const info=[['Личная серия',days(+(u.medals?.stats?.streak ?? H.streak(rows,today).current))]];
+    const cutoff='Новый день начинается в 04:00 по Кемерову.';
+    if(!pair){
+      sheet('Серия замеров',u.name || 'Дневник',info,cutoff+' Пропуск дня начинает серию заново.');
+      return;
+    }
+    const status=series.bothToday ? 'Сегодня оба записали вес' :
+      series.checked.length ? 'Вес за сегодня · только '+series.checked[0] : 'Сегодня ещё нет замеров';
+    info.push(['Общая серия',days(current)],['Рекорд вдвоём',days(best)]);
     for(const l of H.levels)info.push([l.title,(best>=l.days?'✓ ':'')+days(l.days)]);
-    const reward=pair && next ? 'Ещё '+days(next.days-current)+' подряд до следующей постройки. ' : '';
-    sheet('Общая серия',pair ? 'Считаем дни подряд, когда вы оба записывали вес. Новый день начинается в 04:00 по Кемерову.' :
-      'Чтобы начать серию, нужны два участника.',info,
-      reward+(next ? 'Открытые постройки остаются даже после пропуска.' :
-        'Все постройки открыты. После пропуска они сохраняются, а общая серия начинается заново.'));
+    const reward=next ? 'Ещё '+days(next.days-current)+' подряд вдвоём до следующей постройки.' : 'Все постройки открыты.';
+    sheet('Серии замеров',status,info,reward+' Постройки сохраняются после пропуска. '+cutoff);
   }
-  function paintLevel(checked) {
-    const {level,current,pair} = series;
+  function paintLevel() {
+    const {level} = series;
     const asset = level < 2 ? 'brook' : level < 4 ? 'bridge' : 'chalet';
     const island = $('island'), art = $('islandArt');
     island.dataset.level = level;
@@ -85,9 +90,6 @@ const Camp = (() => {
       island.classList.remove('cp-missing');
       art.src = './camp/'+asset+'.webp?v=1';
     }
-    text('campTotal',pair ? days(current) : '');
-    text('campHint',!pair ? 'Ждём второго участника' : series.bothToday ? 'Сегодня оба записали вес' :
-      checked.length ? 'Вес за сегодня · только '+checked[0] : 'Сегодня ещё нет замеров');
   }
   function climate(w) {
     weather = w;
@@ -157,17 +159,18 @@ const Camp = (() => {
   function summary() {
     const last=rows.at(-1);
     text('currWeightLabel',last.d===today?'Вес сегодня':'Вес · '+when(last.d,{day:'numeric',month:'short'}));
-    $('currWeight').classList.toggle('long', fmt(last.weight).length>=6);
     const weight=$('currWeight');
     if (weight.textContent!==fmt(last.weight)) {
       weight.textContent=fmt(last.weight);
       if(!calm())weight.animate?.([{opacity:.7,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:220});
     }
-    text('campDelta',delta(last));
+    text('campDelta',last.delta===null?'Первый замер':signed(last.delta));
+    text('campInterval',last.delta===null?'':last.gap===1?'за сутки':'за '+days(last.gap));
     $('campDelta').classList.toggle('plus',last.delta>0);
-    text('laneGoal',goal ? (goal.reached?'Цель взята · ':'Цель ')+kg(u.target) : 'Задай цель в боте');
+    text('laneGoal',goal ? (goal.reached?'Цель достигнута · ':'Цель ')+kg(u.target) : 'Задай цель в боте');
     text('progressText',goal ? goal.pct+'%' : '—');
     text('goalLeft',goal && !goal.reached ? 'Осталось '+kg(goal.left) : '');
+    $('campGoal').disabled=!goal;
     hide('ticks',!goal);
     $('ticks').style.setProperty('--k',(goal?.pct||0)/100);
     $('ticks').classList.toggle('in',intro && !calm());
@@ -510,7 +513,8 @@ const Camp = (() => {
     else window.addEventListener('resize',resizePlot);
     $('homeBack').onclick=back;
     $('campWeather').onclick=showWeather;
-    $('campStatus').onclick=showLevels;
+    $('campStreak').onclick=showStreaks;
+    $('campGoal').onclick=showGoal;
     $('openPlot').onclick=()=>{focused=null;go('plot');};
     $('showMonth').onclick=()=>switchView('month');
     $('showFeed').onclick=()=>switchView('feed');
@@ -585,9 +589,9 @@ const Camp = (() => {
       renderPane();
     }
     series=H.shared([...byId.values()],today);
-    const checked=[...byId].filter(([,entries])=>entries.at(-1)?.d===today)
+    series.checked=[...byId].filter(([,entries])=>entries.at(-1)?.d===today)
       .map(([id])=>globalData[id].name||'один участник');
-    paintLevel(checked);
+    paintLevel();
     text('campDate',when(today));
     watch();
   }
