@@ -6190,7 +6190,58 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       const m = g.measureText(txt), asc = m.fontBoundingBoxAscent || px * .8, desc = m.fontBoundingBoxDescent || px * .2;
       g.fillText(txt, r.left - cr.left, r.top - cr.top + (r.height - asc - desc) / 2 + asc, r.width + 1);
     }
+    // Load the new view only when the mountain opens. Retain the old view for
+    // incomplete profiles, a slow network, or a voluntary return to classic.
+    let expeditionFrame=null, expeditionTimer=0;
+    function leaveExpedition() {
+      clearTimeout(expeditionTimer);
+      if (!expeditionFrame) return;
+      expeditionFrame.remove();
+      expeditionFrame=null;
+      if(typeof coverCheck==='function')coverCheck();
+      $('mtBtn')?.setAttribute('aria-controls','mtView');
+      navForget(backExpedition);
+      $('mtBtn')?.focus({preventScroll:true});
+    }
+    function backExpedition() {
+      const current=expeditionFrame?.contentWindow;
+      if (current?.backFromTrail) current.backFromTrail();
+      else leaveExpedition();
+    }
     function openMountain() {
+      if (MT.open || expeditionFrame) return;
+      if (!globalData || Object.keys(globalData).length!==2) return openClassicMountain();
+      const f=expeditionFrame=document.createElement('iframe');
+      f.title='Маршрут вдвоём'; f.referrerPolicy='no-referrer';
+      f.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147482000;border:0;background:#0b1c2b';
+      const fallback=()=>{
+        if (f!==expeditionFrame) return;
+        leaveExpedition();
+        openClassicMountain();
+      };
+      f.onload=()=>{
+        if (f!==expeditionFrame) return;
+        clearTimeout(expeditionTimer);
+        try {
+          const subset=Object.values(globalData).map(({name,start,target,entries})=>({
+            name,start,target,entries:(entries||[]).map(({weight,timestamp})=>({weight,timestamp}))
+          }));
+          if (!f.contentWindow.initExpedition?.(subset,leaveExpedition,fallback)) fallback();
+        } catch {fallback();}
+      };
+      f.onerror=fallback;
+      f.src='./vershina20/index.html?v=21';
+      navPush(backExpedition);
+      expeditionTimer=setTimeout(fallback,16000);
+      f.id='expeditionFrame';
+      document.body.appendChild(f);
+      if(typeof COVER!=='undefined' && typeof coverCheck==='function'){
+        if(!COVER.sel.includes('#expeditionFrame'))COVER.sel+=', #expeditionFrame';
+        coverCheck();
+      }
+      $('mtBtn')?.setAttribute('aria-controls',f.id);
+    }
+    function openClassicMountain() {
       if (MT.open) return;
       MT.open = true; MT.t = null; MT.follow = true;
       safeHaptic('light');
@@ -6647,7 +6698,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       afterMglWarm.run = true;
       try { await afterMglWarm1(u); } finally { afterMglWarm.run = false; }
     }
-    function mtPrebuild() { if (!calm() && !COVER.on && !$('mtSvg').dataset.built) mtBuild(); }
+    function mtPrebuild() { /* Build the classic view only on demand. */ }
     async function afterMglWarm1(u) {
       const idle = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 3000 }) : setTimeout(r, 300));
       const free = async () => { do { await idle(); } while (COVER.on); };

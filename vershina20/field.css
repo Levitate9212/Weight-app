@@ -1,0 +1,81 @@
+
+/* Expedition cards and controls */
+#app{--foot:226px}
+.climb20 .homefoot{padding-bottom:10px}
+.climb20 .compassRow{padding:5px 0 9px;min-height:63px;gap:10px}
+.compassRow .upNextName b{font-size:17px}
+.compassRow .upNextName small{font-size:12px}
+.raceIcon,.seal{display:inline-grid;place-items:center;flex:none;color:var(--gold);background:#253643;border:1px solid #bf9f653d;width:39px;height:39px;border-radius:50%}
+.duetRail{position:relative;width:24%;height:4px;background:#354959;border-radius:3px;margin:0 6px}
+.duetRail i,.duetRail em{position:absolute;height:100%;background:#dfc795}
+.duetRail em{height:11px;width:11px;border:2px solid #122435;top:-3px;border-radius:50%;background:var(--c);transform:translateX(-50%)}
+.duetRail em:nth-of-type(2){top:-6px}
+.duetRail em:first-of-type{top:0}
+.climb20 .stat{gap:4px}
+.readingButton,.nextWalk{width:100%;display:grid;gap:2px}
+.climb20 .nextWalk{gap:1px;font-size:13px;color:var(--fog);line-height:1.32}
+.nextWalk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.nextWalk b{color:#f3f8fc;display:flex;align-items:center;font-size:14px;gap:3px}
+.nextWalk svg{color:var(--c)}
+.climb20 .people{align-items:flex-start}
+.climb20 .stat,.climb20 .readingButton,.climb20 .nextWalk{min-width:0}
+.climb20 .stat .num{font-size:clamp(23px,7vw,32px)}
+.climb20 .hill .dailyLink{left:calc(var(--p) + 115px)}
+.climb20 .hill .walkLink{width:106px;padding-inline:8px}
+.fieldMap{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#06132566,transparent 19%,transparent 80%,#081d34a6)}
+.canvasTouch{position:absolute;inset:0;cursor:grab;touch-action:none}
+.canvasTouch:active{cursor:grabbing}
+.fieldMap .topline{position:absolute;gap:7px;justify-content:flex-start}
+.fieldMap .pill,.climb20 .pill{padding-inline:12px}
+.fieldMap .topline .weather{margin-left:auto}
+.fieldMap .glass,.followChips{color:white;box-shadow:inset 0 0 0 1px #eaf3ff38,0 3px 10px #00102321;background:#081d31e0}
+.lensTools{position:absolute;bottom:calc(var(--bt) + 95px);right:var(--p);display:grid;gap:9px}
+.followChips{display:flex;position:absolute;bottom:calc(var(--bt) + 22px);left:var(--p);right:var(--p);height:54px;padding:5px;border-radius:30px}
+.followChips button{display:flex;flex:1 0 auto;align-items:center;justify-content:center;gap:6px;border-radius:26px;font-size:14px;font-weight:700}
+.followChips button.selected{background:#356282}
+.albumHeading{display:flex;align-items:end;justify-content:space-between}
+.albumHeading b{font-size:25px;color:var(--gold)}
+.bookGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+.proofCard{border-radius:17px;background:#132b3e;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.proof,.frameView{position:relative;width:100%;overflow:hidden;display:block;background:var(--map) center/cover}
+.proof{aspect-ratio:336/250}
+.proof>canvas,.frameView>canvas{display:block;width:100%;height:auto}
+.proof>b{position:absolute;top:8px;left:8px;border-radius:14px;background:#061932d9;font-size:12px;padding:4px 8px;color:#ffdd9f}
+.proof>.badge,.proof>.seal{position:absolute;right:7px;bottom:7px;transform-origin:bottom right;transform:scale(.82)}
+.proofName{padding:10px 10px 12px;display:grid;gap:3px}
+.proofName b{font-size:14px;line-height:1.2}
+.proofName small{font-size:12px}
+.frameView{border-radius:22px;aspect-ratio:840/814}
+.frameView>.seal,.frameView>.badge{position:absolute;right:15px;top:15px}
+.frameView>.line{position:absolute;inset:auto 0 0;padding:40px 14px 12px;background:linear-gradient(transparent,#07182bd9);font-size:14px}
+.frameView>.line b{color:var(--gold)}
+.unseen{display:grid;place-items:center;height:100%;background:linear-gradient(#0b2032a6,#0b2032e3),var(--map) center / cover}
+.proof.unseen{height:auto}
+.seal{width:42px;height:42px;border:1px solid currentColor;box-shadow:inset 0 0 0 3px #16283a,0 2px 6px #03122555;background:#253643}
+.seal.tone1{color:#99dbf7;background:#1e4564}
+.seal.tone2{color:#ffc895;background:#703c23}
+.seal.tone3{color:#a5edd5;background:#215045}
+#arrivalNote .seal{width:31px;height:31px}
+@media(max-height:740px){#app{--foot:202px}.climb20 .compassRow{min-height:53px;padding:3px 0 6px}.climb20 .stat{gap:2px}.climb20 .nextWalk{font-size:12px}.climb20 .stat .num{font-size:26px}}
+@media(max-width:385px){.duetRail{width:17%}.fieldMap .pill,.climb20 .topline .pill{font-size:13px;padding:0 9px;gap:5px}.climb20 .stat .weight small{display:none}.climb20 .nextWalk{font-size:12px}.climb20 .stat .row{font-size:14px}}
+@media(max-width:345px){.duetRail,.climb20 .topline .pill svg,.fieldMap .weather svg{display:none}.followChips button{font-size:12px}.climb20 .stat .change small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.climb20 *{animation:none!important;transition:none!important}}
+
+.connected{--nav:calc(54px + var(--bt))}
+.connected #nav{display:flex;justify-content:space-around;align-items:center;gap:14px}
+.connected #app.full #nav{display:none}
+.connected #nav button{font-size:14px;font-weight:600;min-height:44px;display:grid;place-items:center;flex:1}
+.connected #nav button:last-child{color:var(--gold)}
+.connected .home .topline{gap:6px;justify-content:space-between}
+.connected .climb20 .topline .pill{padding-inline:10px;font-size:13px}
+@media(max-width:365px){.connected .climb20 .topline .pill{gap:5px;padding-inline:8px;font-size:12px}}
+
+.connected #sky{background:linear-gradient(180deg,#19374c,#0b1c2b)}
+.connected #sky canvas{transition:opacity .28s}
+.connected .waiting #sky canvas{opacity:0}
+.connected .waiting #sky:after{content:"Открываем тропу…";position:absolute;inset:0;display:grid;place-items:center;color:#e3edf6;font-size:16px}
+.connected .waiting .hill .hit,.connected .waiting .compassRow{pointer-events:none}
+.connected .identity .row{max-width:73%;overflow:hidden;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.connected #sky canvas{transition:none}}
+
+body.connected:before{display:none}
