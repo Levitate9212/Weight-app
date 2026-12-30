@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Weight Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script defer src="./vershina20/kemerovo.js?v=22"></script>
+  <script defer src="./camp/history.js?v=1"></script>
+  <script defer src="./camp/home.js?v=2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Golos+Text:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
@@ -949,6 +951,7 @@
     #errorText { font-size: 15px; line-height: 1.4; }
     #retryBtn { margin-top: 12px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; padding: 9px 16px; border-radius: 7px; }
   </style>
+  <link rel="stylesheet" href="./camp/home.css?v=2">
 </head>
 <body>
 
@@ -978,69 +981,97 @@
       <button id="retryBtn" onclick="retryFetch()">Повторить попытку</button>
     </div>
 
-    <div id="dashboard" class="hidden">
-      <button id="storyRing" class="hidden" onclick="openStory()" aria-label="Итоги месяца"><span id="storyRingTxt">сен</span></button>
-      <nav id="userTabs" class="who hidden"></nav>
-
-      <section class="hero">
-        <div>
-          <p class="cap" id="currWeightLabel">Вес сегодня</p>
-          <div class="big"><b id="currWeight">—</b><i>кг</i></div>
-        </div>
-        <div class="chg">
-          <div id="currDiffBadge" class="flat">—</div>
-          <span id="diffGap"></span>
-        </div>
-      </section>
-
-      <section class="goal cp" style="--c:#9BE15D"><svg class="wc-silk" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><path d="M10 150 C60 90 110 120 210 20" stroke-width="1.2" opacity=".28"/><path d="M30 150 C80 96 130 118 210 40" stroke-width=".8" opacity=".2"/><path d="M60 150 C100 110 150 120 210 62" stroke-width="1.6" opacity=".14"/></svg>
-        <div class="g-row">
-          <div class="g-pct" id="progressText">—</div>
-          <div class="g-side">пройдено к цели <b id="laneGoal">—</b><br><span id="goalLeftLine">осталось <b id="goalLeft">—</b> · </span>тренд <b id="trendWeight">—</b></div>
-        </div>
-        <div class="g-bar" id="ticks"><i></i></div>
-        <p class="eta"><span id="goalEtaLabel">Цель будет взята:</span> <b id="goalEtaText">—</b></p>
-      </section>
-
-      <section class="chart-panel">
-        <div class="periods">
-          <button class="period-btn" data-p="14" onclick="setPeriod('14')">14 дн</button>
-          <button class="period-btn" data-p="30" onclick="setPeriod('30')">Месяц</button>
-          <button class="period-btn" data-p="90" onclick="setPeriod('90')">3 мес</button>
-          <button class="period-btn" data-p="180" onclick="setPeriod('180')">Полгода</button>
-          <button class="period-btn" data-p="365" onclick="setPeriod('365')">Год</button>
-          <button class="period-btn active" data-p="all" onclick="setPeriod('all')">Всё</button>
-        </div>
-        <div class="chart-box"><canvas id="weightChart"></canvas><p id="chartNote" class="hidden">График не загрузился. Закройте и откройте приложение ещё раз.</p></div>
-      </section>
-
-      <section class="week-block">
-        <div class="week-head">
-          <div class="wk-l">
-            <button id="mtBtn" class="cp" style="--c:#7FE3E0" onclick="openMountain()" aria-controls="mtView"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6.5-11 4 6.5 2.5-4L21 20z"/><path d="M9.5 9l1.8 3"/></svg>Гора</button>
-            <button id="recBtn" class="cp hidden" style="--c:#FFC93D" onclick="openRecords()" aria-controls="recScreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6.5l1.3-1.3"/></svg>Рекорды</button>
+    <div id="dashboard" class="hidden" data-pane="camp">
+      <section id="campHome" aria-label="Наш лагерь">
+        <div id="campSky">
+          <div class="cp-title">
+            <div><h1>Наш лагерь</h1><span id="campDate"></span></div>
+            <button type="button" id="campWeather" aria-label="Погода в Кемерове"><i data-ci="moon"></i> Кемерово <span id="campTemp"></span></button>
           </div>
-          <button id="todayBtn" class="hidden" onclick="resetToToday()">К этой неделе ›</button>
+          <div id="island" aria-hidden="true">
+            <img id="islandArt" width="1152" height="768" alt="" fetchpriority="high">
+            <span class="cp-fire"></span><span class="cp-lamp"></span><span class="cp-lamp"></span><span class="cp-lamp"></span>
+          </div>
+          <div id="cpPrecip" aria-hidden="true"></div>
+          <button id="mtBtn" type="button" onclick="openMountain()" aria-controls="mtView">На гору <i data-ci="upRight"></i></button>
         </div>
-        <div id="days" class="days"></div>
-        <p id="emptyWeekNote" class="hidden">На этой неделе замеров нет</p>
-      </section>
-
-      <section class="stats" id="statsRow">
-        <button class="st cp" style="--c:#6FB7FF" onclick="explainStat('wo')"><svg class="wc-silk" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><path d="M10 150 C60 90 110 120 210 20" stroke-width="1.2" opacity=".28"/><path d="M30 150 C80 96 130 118 210 40" stroke-width=".8" opacity=".2"/><path d="M60 150 C100 110 150 120 210 62" stroke-width="1.6" opacity=".14"/></svg>
-          <span><span class="k">Тренировки</span><span class="v" style="display:block"><span id="woWeek">0</span><small>/3 в нед.</small></span></span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
-        </button>
-        <button class="st cp" style="--c:#FF9A3D" onclick="explainStat('streak')"><svg class="wc-silk" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><path d="M10 150 C60 90 110 120 210 20" stroke-width="1.2" opacity=".28"/><path d="M30 150 C80 96 130 118 210 40" stroke-width=".8" opacity=".2"/><path d="M60 150 C100 110 150 120 210 62" stroke-width="1.6" opacity=".14"/></svg>
-          <span><span class="k">Серия замеров</span><span class="v" style="display:block"><span id="streakN">0</span><small> дн</small></span></span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.5 3.2 5 5.6 5 9.5A5 5 0 0 1 7 12.5c0-1.9.8-3.3 1.8-4.5.3 1.6 1.2 2.6 2.4 2.8C10.9 8.3 11 5.6 12 3z"/></svg>
+        <button id="campStatus" type="button" aria-label="Общая серия и постройки">
+          <i id="campIcon"></i><span><b id="campNext"></b><small id="campHint"></small></span><strong id="campTotal"></strong>
+          <span id="campTicks" aria-hidden="true"></span>
         </button>
       </section>
-
-      <button class="achbtn cp" style="--c:#B48CFF" id="achRow" onclick="openAchScreen()"><svg class="wc-silk" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><path d="M10 150 C60 90 110 120 210 20" stroke-width="1.2" opacity=".28"/><path d="M30 150 C80 96 130 118 210 40" stroke-width=".8" opacity=".2"/><path d="M60 150 C100 110 150 120 210 62" stroke-width="1.6" opacity=".14"/></svg>
-        <span class="l"><b>Достижения</b><small id="achNextLine"></small></span>
-        <span class="r"><span class="n" id="achCount">0</span><span class="pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></span>
-      </button>
+      <section id="diaryBar">
+        <button id="homeBack" aria-label="Назад"><i data-ci="left"></i></button>
+        <h1 id="cpTitle">Дневник</h1>
+        <button id="storyRing" class="hidden" onclick="openStory()" aria-label="Итоги месяца"><span id="storyRingTxt"></span></button>
+        <button id="cpStory" onclick="openStory()">Итоги <i data-ci="more"></i></button>
+      </section>
+      <div id="cpBody">
+        <nav id="userTabs" class="who hidden" aria-label="Чей дневник"></nav>
+        <section id="campCard" aria-label="Последний замер">
+          <button id="openPlot" type="button" aria-label="Открыть динамику веса">
+            <span><span id="currWeightLabel"></span>
+              <span class="cp-num"><b id="currWeight"></b> кг</span>
+              <span id="campDelta"></span>
+            </span>
+            <span class="cp-mini"><span id="sparkRange"></span><i data-ci="expand"></i><span id="campSpark"></span></span>
+          </button>
+          <section id="campGoal" class="cp" data-tile="#9BE15D" aria-label="Путь к цели">
+            <div class="cp-progress">
+              <strong id="progressText"></strong>
+              <span><b id="laneGoal"></b><small id="goalLeft"></small></span>
+            </div>
+            <div class="g-bar" id="ticks"><i></i></div>
+          </section>
+        </section>
+        <section id="cpPlot" aria-label="Динамика веса">
+          <div class="cp-headline"><div><span id="plotLabel"></span><b id="plotValue"></b></div>
+            <div><strong id="plotDiff"></strong><small id="plotSpan"></small></div>
+          </div>
+          <div id="cpPeriods" role="group" aria-label="Период"></div>
+          <div id="cpGraph" role="slider" aria-label="Выбрать замер" tabindex="0" aria-valuemin="1"></div>
+          <div class="cp-key"><span>Вес</span><span>Тренд</span><span id="cpAverage"></span></div>
+          <div id="cpRuler" class="cp" data-tile="#9BE15D">
+            <div><b id="remaining"></b><b id="plotPercent"></b></div>
+            <div class="cp-rule"><i></i></div>
+            <div><span id="plotStart"></span><span id="plotGoal"></span></div>
+            <small id="plotEta"></small>
+          </div>
+        </section>
+        <section id="cpStats" aria-label="Личная статистика">
+          <button type="button" class="cp" data-tile="#6FB7FF" onclick="explainStat('wo')">
+            <span>Тренировки<b><span id="woWeek"></span><small> из 3 за неделю</small></b></span><i data-ci="bar"></i>
+          </button>
+          <button type="button" class="cp" data-tile="#FF9A3D" onclick="explainStat('streak')">
+            <span>Серия замеров<b><span id="streakN"></span><small id="streakUnit"></small></b></span><i data-ci="flame"></i>
+          </button>
+        </section>
+        <button id="campAwards" class="cp hidden" type="button" data-tile="#B48CFF">
+          <span><b>Достижения</b><small id="achNextLine"></small></span>
+          <strong id="achCount"></strong><i data-ci="more"></i>
+        </button>
+        <section id="cpMonth" aria-label="Календарь замеров">
+          <div class="cp-month-head"><h2 id="monthName"></h2><button id="monthNow">Сегодня</button>
+            <button id="monthPrev" aria-label="Предыдущий месяц"><i data-ci="left"></i></button>
+            <button id="monthNext" aria-label="Следующий месяц"><i data-ci="more"></i></button>
+          </div>
+          <div class="cp-week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+          <div id="monthGrid"></div>
+          <div class="cp-desc"><span id="workoutKey"></span><span id="monthCount"></span></div>
+          <button id="dateSummary" type="button">
+            <span><span id="forDay"></span><b id="dayValue"></b><span id="dayChange"></span></span>
+            <span><span id="dayPeriod"></span><span id="daySpark"></span><b id="dayTotal"></b></span>
+          </button>
+          <div id="dayWorkouts" aria-live="polite"></div>
+        </section>
+      </div>
+      <nav id="cpNav" aria-label="Разделы">
+        <button data-go="camp"><i data-ci="mount"></i>Лагерь</button>
+        <button data-go="diary"><i data-ci="calendar"></i>Дневник</button>
+        <button data-go="plot"><i data-ci="stats"></i>График</button>
+        <button id="recBtn" onclick="openRecords()"><i data-ci="timer"></i>Рекорды</button>
+        <button id="achRow" onclick="openAchScreen()"><i data-ci="trophy"></i>Награды</button>
+      </nav>
     </div>
   </main>
 
@@ -1114,19 +1145,14 @@
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx3eYPedBPTxSl83O8NuajX-h0sopO4MV3S30nQfyvfXbSnPd3vKsckGl2ibuggxrFDaQ/exec";
 
-    // Запрос данных уходит сразу, не дожидаясь библиотеки графика и шрифтов
+    // Запрос данных уходит сразу, не дожидаясь шрифтов
     const dataUrl = () => `${APPS_SCRIPT_URL}?initData=${encodeURIComponent(window.Telegram?.WebApp?.initData || "")}`;
     let earlyRequest = fetch(dataUrl()).then(r => r.text());
     earlyRequest.catch(() => {});
 
-    let chartInstance = null;
     let globalData = {};
     let activeUserId = null;
-    let currentPeriod = 'all';
-    let selectedDateTimestamp = null;
-    let currentWeekOffset = 0;
-    let intro = false;          // первая отрисовка после заставки: вес и дорожка набегают с нуля
-    let chartReveal = false;    // график рисуется слева направо (открытие, смена периода, человека)
+    let intro = false;
     const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     const $ = id => document.getElementById(id);
@@ -1158,7 +1184,7 @@
         if (tg && tg.isVersionAtLeast && tg.isVersionAtLeast('6.1')) { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); }
         if (tg && tg.isVersionAtLeast && tg.isVersionAtLeast('7.10')) tg.setBottomBarColor(bg);
       } catch (e) {}
-      if (chartInstance) renderDashboard();
+      if (activeUserId && globalData[activeUserId]) renderDashboard();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -1172,70 +1198,10 @@
       }
       applyTelegramTheme();
       try { if (!tg) matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTelegramTheme); } catch (e) {}
-      initSwipe();
+      Camp.bind();
       initPullToRefresh();
       fetchData();
     });
-
-    // Неделя листается за пальцем: тянешь — дни едут следом, отпустил — неделя
-    // уезжает, а новая въезжает с другой стороны. В будущее не листается (пружинит).
-    let weekAnim = false;
-    function initSwipe() {
-      const el = $('days');
-      let x0 = 0, y0 = 0, dx = 0, mode = null, moved = false;
-      el.addEventListener('touchstart', e => {
-        if (weekAnim) { mode = 'skip'; return; }
-        x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; mode = null; moved = false;
-        el.style.transition = 'none';
-      }, { passive: true });
-      el.addEventListener('touchmove', e => {
-        if (mode === 'skip') return;
-        const ddx = e.touches[0].clientX - x0, ddy = e.touches[0].clientY - y0;
-        if (!mode) {
-          if (Math.abs(ddx) < 8 && Math.abs(ddy) < 8) return;
-          mode = Math.abs(ddx) > Math.abs(ddy) ? 'x' : 'skip';
-          if (mode !== 'x') return;
-        }
-        moved = true;
-        dx = ddx < 0 && currentWeekOffset >= 0 ? ddx * .25 : ddx;
-        el.style.transform = `translateX(${dx}px)`;
-        el.style.opacity = String(1 - Math.min(.5, Math.abs(dx) / el.offsetWidth));
-      }, { passive: true });
-      const end = () => {
-        if (mode !== 'x') return;
-        mode = null;
-        const go = Math.abs(dx) > 50 && !(dx < 0 && currentWeekOffset >= 0);
-        if (go) { turnWeek(dx > 0 ? -1 : 1); return; }
-        el.style.transition = 'transform .28s cubic-bezier(.2, .8, .2, 1), opacity .28s ease';
-        el.style.transform = ''; el.style.opacity = '';
-      };
-      el.addEventListener('touchend', end, { passive: true });
-      el.addEventListener('touchcancel', end, { passive: true });
-      // после перетаскивания отпущенный палец не должен «нажать» на день
-      el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
-    }
-
-    // dir: -1 — прошлая неделя (старая уезжает вправо), +1 — следующая
-    function turnWeek(dir, apply) {
-      apply = apply || (() => { currentWeekOffset += dir; selectedDateTimestamp = null; });
-      const el = $('days');
-      safeHaptic('light');
-      if (calm()) { apply(); renderDashboard(); el.style.transform = ''; el.style.opacity = ''; return; }
-      weekAnim = true;
-      const w = el.offsetWidth + 24;
-      el.style.transition = 'transform .17s cubic-bezier(.4, 0, 1, 1), opacity .17s ease';
-      el.style.transform = `translateX(${dir < 0 ? w : -w}px)`; el.style.opacity = '0';
-      setTimeout(() => {
-        apply();
-        renderDashboard();
-        el.style.transition = 'none';
-        el.style.transform = `translateX(${dir < 0 ? -w : w}px)`;
-        el.offsetWidth;
-        el.style.transition = 'transform .32s cubic-bezier(.2, .8, .2, 1), opacity .32s ease';
-        el.style.transform = ''; el.style.opacity = '';
-        setTimeout(() => { weekAnim = false; }, 320);
-      }, 170);
-    }
 
     // Потянуть вниз — обновить. Закрытие свайпом выключено через disableVerticalSwipes.
     function initPullToRefresh() {
@@ -1291,16 +1257,6 @@
       };
       main.addEventListener('touchend', end, { passive: true });
       main.addEventListener('touchcancel', end, { passive: true });
-    }
-
-    function changeWeek(dir) {
-      if (dir === 1 && currentWeekOffset >= 0) return;
-      turnWeek(dir);
-    }
-
-    function resetToToday() {
-      if (currentWeekOffset >= 0) return;
-      turnWeek(1, () => { currentWeekOffset = 0; selectedDateTimestamp = null; });
     }
 
     async function fetchData(refresh) {
@@ -2166,7 +2122,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       dash.classList.remove('hidden');
       dash.classList.add('enter');
       setTimeout(() => dash.classList.remove('enter'), 900);
-      intro = true; chartReveal = true;
+      intro = true;
       renderDashboard();
       intro = false;
       checkNewMedals();
@@ -2183,7 +2139,6 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       for (const k in ST_CACHE) delete ST_CACHE[k]; // после обновления сторис тоже грузятся заново
       renderUserTabs();
       $('dashboard').classList.remove('hidden');
-      chartReveal = true;
       renderDashboard();
       safeHaptic('success');
       awardChecked = false;
@@ -2196,47 +2151,27 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       const ids = Object.keys(globalData);
       if (ids.length <= 1) { nav.classList.add('hidden'); return; }
       nav.classList.remove('hidden');
-      nav.style.setProperty('--n', ids.length);
-      nav.style.setProperty('--i', Math.max(0, ids.indexOf(activeUserId)));
-      if (nav.childElementCount === ids.length) {           // те же люди: двигаем ползунок, не перерисовывая
-        [...nav.children].forEach((b, i) => { b.classList.toggle('active', ids[i] === activeUserId); b.textContent = globalData[ids[i]].name || ids[i]; });
-        return;
-      }
-      nav.innerHTML = '';
-      ids.forEach(uid => {
-        const b = document.createElement('button');
-        b.className = 'who-name' + (String(uid) === activeUserId ? ' active' : '');
-        b.textContent = globalData[uid].name || uid;
+      while (nav.childElementCount > ids.length) nav.lastElementChild.remove();
+      ids.forEach((uid, i) => {
+        const b = nav.children[i] || nav.appendChild(document.createElement('button'));
+        const name = globalData[uid].name || uid, active = uid === activeUserId;
+        const colour = /^(вад|vad)/i.test(name) ? '#ffab69' :
+          /^(алек|ал[её]|л[её]|ale|leh|lyo)/i.test(name) ? '#7fe3e0' : 'var(--muted)';
+        b.style.setProperty('--person', colour);
+        b.className = 'who-name' + (active ? ' active' : '');
+        b.textContent = name;
+        b.setAttribute('aria-pressed', String(active));
         b.onclick = () => selectUser(uid);
-        nav.appendChild(b);
       });
     }
 
     function selectUser(uid) {
       if (String(uid) === activeUserId) return;
       activeUserId = String(uid);
-      selectedDateTimestamp = null;
-      currentWeekOffset = 0;
       safeHaptic('selection');
       renderUserTabs();
-      chartReveal = true;
       renderDashboard();
       prebuildAchScreen();
-    }
-
-    function setPeriod(p) {
-      currentPeriod = p;
-      safeHaptic('light');
-      document.querySelectorAll('.period-btn').forEach(b => b.classList.toggle('active', b.dataset.p === p));
-      chartReveal = true;
-      renderDashboard();
-    }
-
-    function calculateSMA(entries, w = 7) {
-      return entries.map((_, i, arr) => {
-        const sub = arr.slice(Math.max(0, i - w + 1), i + 1);
-        return parseFloat((sub.reduce((s, e) => s + (parseFloat(e.weight) || 0), 0) / sub.length).toFixed(1));
-      });
     }
 
     // Прогноз через линейную регрессию по всем замерам.
@@ -2261,72 +2196,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       return new Date(Date.now() + days * DAY).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
     }
 
-    // Точки графика по календарным дням от первого до последнего замера периода
-    function buildDailySeries(entries, smaByTs) {
-      const dayStart = ts => new Date(ts).setHours(0, 0, 0, 0);
-      const byDay = new Map(entries.map(e => [dayStart(e.timestamp), e]));
-      const out = [];
-      if (!entries.length) return out;
-      const last = dayStart(entries[entries.length - 1].timestamp);
-      for (let d = new Date(dayStart(entries[0].timestamp)); d.getTime() <= last; d.setDate(d.getDate() + 1)) {
-        const e = byDay.get(d.getTime());
-        out.push({
-          label: `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`,
-          weight: e ? e.weight : null,
-          sma: e ? smaByTs.get(e.timestamp) : null,
-          ts: e ? e.timestamp : null
-        });
-      }
-      return out;
-    }
-
-    function renderWeek(all) {
-      const box = $('days');
-      box.innerHTML = '';
-      const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-      const today = new Date(); today.setHours(0, 0, 0, 0);
-      const dow = today.getDay();
-      const monday = new Date(today);
-      monday.setDate(today.getDate() + (dow === 0 ? -6 : 1 - dow) + currentWeekOffset * 7);
-      const days = [...Array(7)].map((_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
-
-      $('todayBtn').classList.toggle('hidden', currentWeekOffset >= 0);
-
-      const ws = days[0].getTime(), we = days[6].getTime() + 86400000 - 1;
-      const inWeek = all.filter(e => e.timestamp >= ws && e.timestamp <= we);
-      $('emptyWeekNote').classList.toggle('hidden', inWeek.length > 0);
-
-      if (!inWeek.some(e => e.timestamp === selectedDateTimestamp)) {
-        if (inWeek.length) selectedDateTimestamp = inWeek[inWeek.length - 1].timestamp;
-        else if (currentWeekOffset === 0 && all.length) selectedDateTimestamp = all[all.length - 1].timestamp;
-      }
-
-      days.forEach((d, i) => {
-        const idx = all.findIndex(e => { const x = new Date(e.timestamp); return x.toDateString() === d.toDateString(); });
-        const entry = idx !== -1 ? all[idx] : null;
-        let delta = '', cls = '';
-        if (entry && idx > 0) {
-          const diff = parseFloat((entry.weight - all[idx - 1].weight).toFixed(1));
-          delta = diff > 0 ? `+${fmt(diff)}` : diff < 0 ? `−${fmt(Math.abs(diff))}` : '0';
-          cls = diff < 0 ? 'down' : diff > 0 ? 'up' : '';
-        }
-        const isFuture = d.getTime() > today.getTime();
-        const b = document.createElement('button');
-        b.className = 'day' +
-          (entry ? ' has' : ' empty') +
-          (d.toDateString() === new Date().toDateString() ? ' today' : '') +
-          (isFuture ? ' future' : '') +
-          (entry && entry.timestamp === selectedDateTimestamp ? ' sel' : '');
-        b.innerHTML = `<span class="dw">${names[i]}</span><span class="dn">${d.getDate()}</span><span class="dd ${cls}">${delta}</span>`;
-        if (entry) b.onclick = () => { selectedDateTimestamp = entry.timestamp; safeHaptic('light'); renderDashboard(); };
-        else b.disabled = true;
-        box.appendChild(b);
-      });
-    }
-
     const DAY_MS = 86400000;
-    const dayKey = ts => { const d = new Date(ts); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
-
     const plural = (n, one, few, many) => {
       const m10 = n % 10, m100 = n % 100;
       if (m10 === 1 && m100 !== 11) return one;
@@ -4612,6 +4482,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       if (on === COVER.on) return;
       COVER.on = on;
       const d = $('dashboard');
+      d?.classList.toggle('covered', on);
       if (d) d.querySelectorAll('svg').forEach(sv => { if (!sv.ownerSVGElement) on ? sv.pauseAnimations() : sv.unpauseAnimations(); });
       if (!on && (SILK.list.size || SILK.grads.size) && !SILK.raf) SILK.raf = requestAnimationFrame(silkTick);
       if (!on) SGL.kick();
@@ -6230,7 +6101,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
         } catch {fallback();}
       };
       f.onerror=fallback;
-      f.src='./vershina20/index.html?v=23';
+      f.src='./vershina20/index.html?v=24';
       navPush(backExpedition);
       expeditionTimer=setTimeout(fallback,16000);
       f.id='expeditionFrame';
@@ -6698,7 +6569,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       afterMglWarm.run = true;
       try { await afterMglWarm1(u); } finally { afterMglWarm.run = false; }
     }
-    // Only the local seasonal backdrop is warmed. Diary data stays in memory.
+    // Only warm the local terrain when the trail is about to open.
     let warmTerrain;
     function mtPrebuild() {
       const net=navigator.connection;
@@ -6710,6 +6581,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       warmTerrain=new Image();
       warmTerrain.fetchPriority='low';
       warmTerrain.decoding='async';
+      warmTerrain.alt='';
       warmTerrain.onerror=()=>{warmTerrain=null;};
       warmTerrain.src='./vershina20/altai-map-'+season+'.webp?v=7';
     }
@@ -7180,32 +7052,15 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       navForget(closeRecords);
     }
 
-    function renderAchievements(u) {
-      const row = $('achRow');
-      const m = u.medals;
-      if (!m) { row.classList.add('hidden'); return; }       // сервер ещё без медалей
-      row.classList.remove('hidden');
-      const total = m.catalog ? m.catalog.length : 0;
-      $('achCount').textContent = total ? `${m.earned.length}/${total}` : String(m.earned.length);
-      const nx = m.next && m.next[0];
-      sheetMedal = nx || null;
-      $('achNextLine').textContent = nx ? `Дальше: ${nx.title} · ${nx.progressText}` : 'Все доступные медали получены';
-    }
-
     // Плашки «Тренировки за неделю» и «Серия»: считает сервер (как для медалей).
     // Если сервер ещё старый — серию считаем здесь по замерам, тренировки не показываем.
-    function renderStats(u) {
-      const st = u.medals && u.medals.stats;
-      let streak = st ? st.streak : 0;
-      if (!st) {
-        const days = new Set(u.entries.map(e => dayKey(e.timestamp)));
-        const d = new Date(); d.setHours(0, 0, 0, 0);
-        if (!days.has(dayKey(d.getTime()))) d.setDate(d.getDate() - 1);   // сегодня ещё не взвешивался — серия не сгорела
-        while (days.has(dayKey(d.getTime()))) { streak++; d.setDate(d.getDate() - 1); }
-      }
+    function renderStats(u, fallbackStreak) {
+      const st = u.medals?.stats;
+      const streak = st?.streak ?? fallbackStreak;
       $('streakN').textContent = streak;
-      $('woWeek').textContent = st ? st.workoutsWeek : '—';
-      $('woWeek').nextElementSibling.classList.toggle('hidden', !st);   // без данных с сервера — просто прочерк
+      $('streakUnit').textContent = ' ' + plural(streak, 'день', 'дня', 'дней');
+      $('woWeek').textContent = st?.workoutsWeek ?? '—';
+      $('woWeek').nextElementSibling.classList.toggle('hidden', st?.workoutsWeek == null);
     }
 
     function explainStat(kind) {
@@ -7215,11 +7070,11 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       if (kind === 'wo') {
         $('sTitle').textContent = 'Тренировки за неделю';
         $('sDesc').textContent = 'Сколько тренировок на этой неделе, считая с понедельника.';
-        const n = st ? st.workoutsWeek : 0;
+        const n = st?.workoutsWeek ?? 0;
         $('sLane').parentElement.classList.remove('hidden');
         $('sLane').style.width = Math.min(100, Math.round(n / 3 * 100)) + '%';
-        $('sList').innerHTML = `<dt>На этой неделе</dt><dd>${st ? n : '—'}</dd><dt>Ориентир</dt><dd class="need">3 в неделю</dd>` +
-          (st ? `<dt>Всего</dt><dd>${st.workoutsTotal}</dd>` : '');
+        $('sList').innerHTML = `<dt>На этой неделе</dt><dd>${st?.workoutsWeek ?? '—'}</dd><dt>Ориентир</dt><dd class="need">3 в неделю</dd>` +
+          (st?.workoutsTotal != null ? `<dt>Всего</dt><dd>${st.workoutsTotal}</dd>` : '');
         $('sNote').textContent = '3 тренировки за неделю — это «Активная неделя», за такие недели идут медали.';
       } else {
         $('sTitle').textContent = 'Серия взвешиваний';
@@ -7261,316 +7116,13 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
 
     function renderDashboard() {
       $('errorBox').classList.add('hidden');
-      const u = globalData[activeUserId];
-      if (!u || !u.entries || !u.entries.length) {
-        showError(`Пока нет замеров${u && u.name ? ': ' + u.name : ''}. Отправьте вес боту, и он появится здесь.`);
-        return;
-      }
-
-      const all = u.entries;
-      renderWeek(all);
-
-      let target = all[all.length - 1], past = false;
-      if (selectedDateTimestamp) {
-        const f = all.find(e => e.timestamp === selectedDateTimestamp);
-        if (f) { target = f; past = f.timestamp !== all[all.length - 1].timestamp; }
-      }
-      const ti = all.findIndex(e => e.timestamp === target.timestamp);
-      const prev = ti > 0 ? all[ti - 1] : target;
-      const start = u.start || all[0].weight;
-      const goal = u.target;
-
-      $('currWeightLabel').textContent = past ? `Замер за ${target.dateStr}` : 'Текущий вес';
-      renderStats(u);
-      odoTo($('currWeight'), target.weight, intro ? start : null);
-      renderAchievements(u);
-      renderRecBtn(u);
-      renderStoryRing(u);
-      $('trendWeight').textContent = fmt(calculateSMA(all)[ti]);
-
-      const diff = parseFloat((target.weight - prev.weight).toFixed(1));
-      // «За сутки» — только если прошлый замер был накануне, иначе «за N дн.»
-      const gapDays = Math.max(1, Math.round((new Date(target.timestamp).setHours(0, 0, 0, 0) - new Date(prev.timestamp).setHours(0, 0, 0, 0)) / DAY_MS));
-      const gapText = gapDays === 1 ? 'за сутки' : `за ${gapDays} ${plural(gapDays, 'день', 'дня', 'дней')}`;
-      const badge = $('currDiffBadge');
-      const arrow = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-      if (ti === 0) { badge.className = 'flat'; badge.textContent = '—'; $('diffGap').textContent = 'первый замер'; }
-      else if (diff < 0) { badge.className = 'down'; badge.innerHTML = arrow('M12 5v14M6 13l6 6 6-6') + fmt(Math.abs(diff)); $('diffGap').textContent = gapText; }
-      else if (diff > 0) { badge.className = 'up'; badge.innerHTML = arrow('M12 19V5M6 11l6-6 6 6') + fmt(diff); $('diffGap').textContent = gapText; }
-      else { badge.className = 'flat'; badge.textContent = '0'; $('diffGap').textContent = gapText; }
-
-
-      if (goal) {
-        const total = Math.abs(goal - start);
-        const done = (start >= goal) ? start - target.weight : target.weight - start;
-        const pct = Math.max(0, Math.min(100, total > 0 ? Math.round(done / total * 100) : 100));
-        $('progressText').innerHTML = `${pct}<small>%</small>`;
-        fillTicks(pct);
-        const leftKg = parseFloat(Math.abs(target.weight - goal).toFixed(1));
-        $('goalLeft').textContent = `${fmt(leftKg)} кг`;
-        $('goalLeftLine').style.display = leftKg ? '' : 'none';
-        $('laneGoal').textContent = `${fmt(goal)} кг`;
-        // Цель взята, если вес дошёл до неё или прошёл дальше (раньше при весе ниже
-        // цели писалось «нужен профицит калорий»)
-        const reached = start >= goal ? target.weight <= goal : target.weight >= goal;
-        const goalDone = reached || leftKg === 0;
-        $('goalEtaLabel').textContent = goalDone ? 'Цель взята' : 'Цель будет взята:';
-        if (goalDone) $('goalEtaText').innerHTML = GOAL_ICON;
-        if (goalDone && !past) goalStrands(goal, target.weight);
-        else $('goalEtaText').textContent = calculateGoalETA(all, goal, target.weight);
-        renderMountain(u, start, goal, target.weight);
-      } else {
-        renderMountain(u, start, null, target.weight);
-        $('progressText').textContent = '—';
-        fillTicks(0);
-        $('goalLeftLine').style.display = 'none';
-        $('laneGoal').textContent = 'не задана';
-        $('goalEtaLabel').textContent = 'Цель будет взята:';
-        $('goalEtaText').textContent = 'цель не задана';
-      }
-
-      let chartEntries = all;
-      if (currentPeriod !== 'all') {
-        const cut = all[all.length - 1].timestamp - parseInt(currentPeriod) * 86400000;
-        chartEntries = all.filter(e => e.timestamp >= cut);
-      }
-      // Ось по дням: пропущенные дни остаются пустыми, а не схлопываются,
-      // иначе график выглядит так, будто взвешивания были каждый день.
-      // Тренд считается по всей истории, чтобы в начале периода не «прыгал».
-      const smaAll = calculateSMA(all);
-      const smaByTs = new Map(all.map((e, i) => [e.timestamp, smaAll[i]]));
-      const series = buildDailySeries(chartEntries, smaByTs);
-
-      if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-      $('chartNote').classList.toggle('hidden', typeof Chart !== 'undefined');
-      if (typeof Chart === 'undefined') return;
-
-      const ink = cssVar('--ink'), volt = cssVar('--volt'), muted = cssVar('--muted'), rule = cssVar('--rule'), panel = cssVar('--panel');
-      // Линия цели — пунктиром, если цель рядом с весами периода и не сплющит график
-      const ws = series.map(p => p.weight).filter(v => v != null);
-      const lo = Math.min(...ws), hi = Math.max(...ws), span = Math.max(1, hi - lo);
-      const showGoal = goal && goal >= lo - span * .6 && goal <= hi + span * .6;
-      const reveal = chartReveal && !calm();
-      chartReveal = false;
-
-      chartInstance = new Chart($('weightChart').getContext('2d'), {
-        type: 'line',
-        plugins: [revealPlugin, goalLinePlugin(showGoal ? goal : null, muted)],
-        data: {
-          labels: series.map(p => p.label),
-          datasets: [
-            {
-              label: 'Тренд',
-              data: series.map(p => p.sma),
-              spanGaps: true,
-              borderColor: volt,
-              borderWidth: 3.5,
-              pointRadius: 0,
-              tension: 0.4,
-              fill: 'start',
-              backgroundColor: c => {                         // мягкая заливка под трендом
-                const a = c.chart.chartArea;
-                if (!a) return 'transparent';
-                const g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom);
-                g.addColorStop(0, hexA(volt, .28)); g.addColorStop(1, hexA(volt, 0));
-                return g;
-              },
-              order: 2
-            },
-            {
-              label: 'Факт',
-              data: series.map(p => p.weight),
-              spanGaps: true,
-              borderColor: hexA(ink, .55),
-              borderWidth: 1.5,
-              pointRadius: series.map(p => p.ts === target.timestamp ? 5 : 2),
-              pointBackgroundColor: series.map(p => p.ts === target.timestamp ? volt : hexA(ink, .6)),
-              pointBorderColor: cssVar('--bg'),
-              pointBorderWidth: series.map(p => p.ts === target.timestamp ? 2 : 0),
-              tension: 0.25,
-              order: 1
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: ink,
-              titleColor: panel,
-              bodyColor: panel,
-              titleFont: { family: 'Golos Text', weight: '600', size: 13 },
-              bodyFont: { family: 'Golos Text', size: 13 },
-              padding: 10,
-              cornerRadius: 6,
-              displayColors: false,
-              callbacks: { label: c => `${c.dataset.label}: ${fmt(c.parsed.y)} кг` }
-            }
-          },
-          scales: {
-            x: {
-              grid: { display: false },
-              border: { color: rule },
-              ticks: { color: muted, font: { family: 'Barlow Condensed', size: 12, weight: '500' }, maxTicksLimit: 6, maxRotation: 0 }
-            },
-            y: {
-              grid: { color: rule, drawTicks: false },
-              border: { display: false },
-              ticks: { color: muted, font: { family: 'Barlow Condensed', size: 12, weight: '500' }, padding: 6, maxTicksLimit: 5, callback: v => fmt(Number(v.toFixed(1))) },
-              ...(showGoal ? { suggestedMin: Math.min(lo, goal) - .3, suggestedMax: Math.max(hi, goal) + .3 } : {})
-            }
-          }
-        }
-      });
-      if (reveal) startReveal(chartInstance); else chartInstance.$reveal = 1;
-      mainSilk(reveal);
+      Camp.render();
     }
 
-    // ===== Линия тренда на главном — тот же тонкий шёлк, что у пути к цели и в сторис (SVG поверх графика) =====
-    const MS = { tm: 0, key: '' };
-    function mainSilkLine(on) {
-      const c = chartInstance; if (!c) return;
-      const d = c.data.datasets[0], col = on ? cssVar('--volt') : 'transparent';
-      if (d.borderColor !== col) { d.borderColor = col; c.update('none'); }
-    }
-    function msPts() {
-      const ch = chartInstance; if (!ch) return null;
-      const pts = ch.getDatasetMeta(0).data.filter(p => p && !p.skip && isFinite(p.x) && isFinite(p.y)).map(p => [p.x, p.y]);
-      if (pts.length < 2) return null;
-      // длинный период — не больше ~120 точек, тренд и так плавный
-      const k = Math.ceil(pts.length / 120);
-      const q = k > 1 ? pts.filter((p, i) => i % k === 0 || i === pts.length - 1) : pts;
-      // тренд по дням идёт ступеньками — шёлку нужна плавная линия: лёгкое сглаживание по соседям, концы на месте
-      let y = q.map(p => p[1]);
-      for (let r = 0; r < 3; r++) y = y.map((v, i) => i && i < y.length - 1 ? (y[i - 1] + 2 * v + y[i + 1]) / 4 : v);
-      return q.map((p, i) => [p[0], y[i]]);
-    }
-    // главный график — одна линия ровно по тренду (без покачивания, решение Вадима 24.10), по ней бежит блик
-    const MAIN_SILK = anim => ({ n: 1, w: 4.2, px: 0, op: 1, gid: 'msG', full: !anim || calm() });
-    function mainSilk(anim) {
-      clearTimeout(MS.tm);
-      const c = chartInstance, box = $('weightChart').parentNode, old = box.querySelector('.ms-svg'), pts = c && msPts();
-      if (!pts) { if (old) old.remove(); MS.key = ''; if (c) mainSilkLine(true); return; }
-      const W = c.width, H = c.height, key = W + 'x' + H + ':' + pts.map(p => p[0].toFixed(0) + ',' + p[1].toFixed(0)).join(' ');
-      if (old && key === MS.key) return;
-      MS.key = key;
-      const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      sv.setAttribute('class', 'ms-svg'); sv.setAttribute('aria-hidden', 'true');
-      sv.setAttribute('viewBox', `0 0 ${W} ${H}`); sv.style.width = W + 'px'; sv.style.height = H + 'px'; sv.style.left = c.canvas.offsetLeft + 'px'; sv.style.top = c.canvas.offsetTop + 'px';
-      sv.innerHTML = `<defs>${silkGrad('msG', W)}</defs>` + silkRaw(silkCurve(pts, Math.max(2, Math.round(240 / pts.length))), MAIN_SILK(anim));
-      if (old) old.replaceWith(sv); else box.appendChild(sv);
-      silkStart(sv);
-      mainSilkLine(false);
-    }
-    window.addEventListener('resize', () => { clearTimeout(MS.tm); MS.tm = setTimeout(() => mainSilk(false), 300); });
-
-    // ===== Живое построение графика: линии прорисовываются слева направо =====
     const hexA = (hex, a) => {
       const h = hex.replace('#', ''), f = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
       return `rgba(${parseInt(f.substr(0, 2), 16)},${parseInt(f.substr(2, 2), 16)},${parseInt(f.substr(4, 2), 16)},${a})`;
     };
-    const revealPlugin = {
-      id: 'reveal',
-      beforeDatasetsDraw(chart) {
-        const p = chart.$reveal == null ? 1 : chart.$reveal, a = chart.chartArea;
-        if (p >= 1 || !a) return;
-        const ctx = chart.ctx;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(a.left - 8, a.top - 10, (a.right - a.left + 16) * p, a.bottom - a.top + 20);
-        ctx.clip();
-        chart.$clipped = true;
-      },
-      afterDatasetsDraw(chart) {
-        if (chart.$clipped) { chart.ctx.restore(); chart.$clipped = false; }
-      }
-    };
-    const goalLinePlugin = (goal, color) => ({
-      id: 'goalLine',
-      beforeDatasetsDraw(chart) {
-        if (goal == null) return;
-        const y = chart.scales.y.getPixelForValue(goal), a = chart.chartArea, ctx = chart.ctx;
-        if (y < a.top || y > a.bottom) return;
-        ctx.save();
-        ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
-        ctx.beginPath(); ctx.moveTo(a.left, y); ctx.lineTo(a.right, y); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = color; ctx.font = '500 11px "Golos Text", system-ui, sans-serif'; ctx.textAlign = 'left';
-        ctx.fillText(`цель ${fmt(goal)}`, a.left + 4, y - 5);
-        ctx.restore();
-      }
-    });
-    function startReveal(chart) {
-      const t0 = performance.now(), dur = 1000;
-      chart.$reveal = 0;
-      const step = t => {
-        if (chart !== chartInstance) return;
-        const k = Math.min(1, (t - t0) / dur);
-        chart.$reveal = 1 - Math.pow(1 - k, 3);
-        chart.draw();
-        if (k < 1) requestAnimationFrame(step);
-      };
-      chart.draw();
-      requestAnimationFrame(step);
-    }
-
-    // Вес набегает до нового значения: с нуля при открытии, плавно при смене дня или человека
-    function countTo(el, value, from) {
-      const prev = from != null ? from : parseFloat(String(el.dataset.v || ''));
-      el.dataset.v = value;
-      cancelAnimationFrame(el.$raf);
-      if (isNaN(prev) || prev === value || calm()) { el.textContent = fmt(value); return; }
-      const t0 = performance.now(), dur = from != null ? 900 : 380;
-      const step = t => {
-        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-        el.textContent = k < 1 ? fmt((prev + (value - prev) * e).toFixed(1)) : fmt(value);
-        if (k < 1) el.$raf = requestAnimationFrame(step);
-      };
-      el.$raf = requestAnimationFrame(step);
-    }
-
-    // Вес как табло: каждая цифра — свой барабан и докручивается вверх до нужной.
-    // При открытии (from = стартовый вес) младшие цифры делают лишний круг, как настоящий счётчик.
-    function odoTo(el, value, from) {
-      const txt = fmt(value), prevTxt = from != null ? fmt(from) : (el.dataset.t || '');
-      el.dataset.t = txt;
-      if (calm() || !prevTxt || prevTxt === txt && from == null) { el.classList.remove('odo'); el.textContent = txt; return; }
-      const cells = [...'0123456789'].map(c => `<span class="c">${c}</span>`).join('').repeat(3);
-      // старые цифры выравниваем по правому краю (запятая к запятой), недостающие — нули
-      const pad = (a, n) => a.length >= n ? a : '0'.repeat(n - a.length) + a;
-      const [ni, nf = ''] = txt.split(','), [pi, pf = ''] = prevTxt.split(',');
-      const prevAligned = pad(pi, ni.length).slice(-ni.length) + (nf ? ',' + (pf + '0').slice(0, nf.length) : '');
-      el.classList.add('odo');
-      el.innerHTML = `<span class="ghost">${txt}</span><span class="roll">` + [...txt].map(ch => /\d/.test(ch) ? `<span class="od"><span class="odr">${cells}</span></span>` : `<span class="sep">${ch}</span>`).join('') + '</span>';
-      el.style.setProperty('--gw', el.querySelector('.ghost').offsetWidth + 'px');
-      el.querySelectorAll('.roll > span').forEach(s => s.style.setProperty('--gx', s.offsetLeft + 'px'));
-      const rolls = [...el.querySelectorAll('.odr')], digits = [...txt].filter(c => /\d/.test(c)), prevD = [...prevAligned].filter(c => /\d/.test(c));
-      const intro = from != null, n = rolls.length, dur = intro ? 1100 : 520;
-      rolls.forEach((r, k) => {
-        const d = +digits[k], p = +(prevD[k] || 0), fromRight = n - 1 - k;
-        const loops = d === p && !intro ? 0 : intro ? (fromRight === 0 ? 2 : 1) : 1;
-        const end = d + (d > p || loops === 0 ? (loops ? loops - 1 : 0) * 10 : loops * 10);
-        r.style.transform = `translateY(${-.1 - p * 1.3}em)`;
-        r.style.transition = 'none';
-        if (end === p) return;
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          r.style.transition = `transform ${dur + fromRight * 90}ms cubic-bezier(.18,.8,.22,1) ${k * 40}ms`;
-          r.style.transform = `translateY(${-.1 - end * 1.3}em)`;
-        }));
-      });
-    }
-
-    // путь к цели — тёмная полоса в цветной плашке; при открытии приложения она вытягивается (только transform)
-    function fillTicks(pct) {
-      const box = $('ticks'), k = Math.max(0, Math.min(1, pct / 100));
-      box.style.setProperty('--k', k.toFixed(4));
-      box.classList.toggle('in', intro && !calm());
-    }
-
     // Крупный белый (тёмная тема) и чёрный (светлая) текст — заголовки и большие цифры — переливом лайм → мята → бирюза,
     // как фраза заставки. Мелкий текст (подписи, значения в строке) остаётся белым/чёрным: так читается лучше.
     // Метка .gt не меняет color (только заливку букв), поэтому «родной» цвет всегда можно перечитать.
@@ -7599,7 +7151,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
           const el = n.parentElement;
           if (!el || seen.has(el) || !n.nodeValue.trim()) continue;
           seen.add(el);
-          if (el.closest('svg, canvas, script, style, #splash, .odo, .big, textarea, input')) continue;
+          if (el.closest('svg, canvas, script, style, #splash, #dashboard, .odo, .big, textarea, input')) continue;
           const cs = getComputedStyle(el), c = rgb(cs.color);
           const ink = c && parseFloat(cs.fontSize) >= 24 && c.a > .85 && sat(c) < .12 && (dark ? lum(c) > .8 : lum(c) < .25);
           plan.push([el, !!ink && under(el)]);
@@ -7615,7 +7167,6 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       return { run };
     })();
 
-    const GOAL_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--down)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-label="цель взята"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>`;
   </script>
 </body>
 </html>

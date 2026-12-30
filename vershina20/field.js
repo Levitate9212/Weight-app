@@ -1,17 +1,14 @@
 // The same trail and the same album run inside the preview and the Telegram view.
 const Field=(()=>{
  const {date,fmt,left,names}=Expedition
- const lead=d=>d.n?d.label.split(' · ')[0].split(' на ')[0]:d.label
  function home(d,real=false){
-  const high=Math.max(...d.pair),low=Math.min(...d.pair)
   return `<div class="home climb20"><div class="hill">
   ${btn('atlas','','hit','aria-label="Рассмотреть склон"')}
   <div class="line topline">${real?circle('exit','left','Вернуться к дневнику','glass'):''}${btn('climate',weatherText(),'weather glass pill','id="weather"')+btn(real?'itinerary':'go:route',icon('map',17,'gold')+'Маршрут','pill glass mapPill')}</div>
-  ${circle(real?'compare':'free',real?'repeat':'expand',real?'Изменение позиций':'Свободный обзор горы','simOpen glass')}
+  ${circle(real?'compare':'free',real?'repeat':'expand',real?'Повторить движение после замера':'Свободный обзор горы','simOpen glass')}
   ${btn('pathbook',icon('book',17,'gold')+'Альбом','pill glass walkLink')+btn(real?'free':'browse',real?icon('expand',15)+'Карта':icon('trail',16)+'Сцены','pill glass dailyLink')}
   <div id="arrivalNote" hidden aria-live="polite"></div><div class="lensLabel" hidden></div></div>
   <div class="homefoot">
-  ${btn('compare',`<span class="raceIcon">${icon('mount',23)}</span><span class="upNextName"><b>${lead(d)}</b><small>${d.n?'Разрыв '+d.n+' п. п. · ':''}Вместе ${d.together} из 36</small></span><span class="duetRail" aria-hidden="true"><i style="left:${low}%;width:${high-low}%"></i>${d.pair.map((p,id)=>'<em class="player'+id+'" style="left:'+p+'%"></em>').join('')}</span>${more}`,'upNext compassRow','aria-label="Показать изменение позиций"')}
   <div class="people">${d.owners.map(a=>{
     const i=a.id,n=a.next,v=a.last.g-a.prev.g
     const days=Math.floor((a.last.ms+25200000)/86400000)-Math.floor((a.prev.ms+25200000)/86400000)

@@ -1,16 +1,8 @@
 
 /* Expedition cards and controls */
-#app{--foot:226px}
-.climb20 .homefoot{padding-bottom:10px}
-.climb20 .compassRow{padding:5px 0 9px;min-height:63px;gap:10px}
-.compassRow .upNextName b{font-size:17px}
-.compassRow .upNextName small{font-size:12px}
-.raceIcon,.seal{display:inline-grid;place-items:center;flex:none;color:var(--gold);background:#253643;border:1px solid #bf9f653d;width:39px;height:39px;border-radius:50%}
-.duetRail{position:relative;width:24%;height:4px;background:#354959;border-radius:3px;margin:0 6px}
-.duetRail i,.duetRail em{position:absolute;height:100%;background:#dfc795}
-.duetRail em{height:11px;width:11px;border:2px solid #122435;top:-3px;border-radius:50%;background:var(--c);transform:translateX(-50%)}
-.duetRail em:nth-of-type(2){top:-6px}
-.duetRail em:first-of-type{top:0}
+#app{--foot:168px}
+.climb20 .homefoot{padding-block:8px 10px}
+.seal{display:inline-grid;place-items:center;flex:none;color:var(--gold);background:#253643;border:1px solid #bf9f653d;width:39px;height:39px;border-radius:50%}
 .climb20 .stat{gap:4px}
 .readingButton,.nextWalk{width:100%;display:grid;gap:2px}
 .climb20 .nextWalk{gap:1px;font-size:13px;color:var(--fog);line-height:1.32}
@@ -56,9 +48,9 @@
 .seal.tone2{color:#ffc895;background:#703c23}
 .seal.tone3{color:#a5edd5;background:#215045}
 #arrivalNote .seal{width:31px;height:31px}
-@media(max-height:740px){#app{--foot:202px}.climb20 .compassRow{min-height:53px;padding:3px 0 6px}.climb20 .stat{gap:2px}.climb20 .nextWalk{font-size:12px}.climb20 .stat .num{font-size:26px}}
-@media(max-width:385px){.duetRail{width:17%}.fieldMap .pill,.climb20 .topline .pill{font-size:13px;padding:0 9px;gap:5px}.climb20 .stat .weight small{display:none}.climb20 .nextWalk{font-size:12px}.climb20 .stat .row{font-size:14px}}
-@media(max-width:345px){.duetRail,.climb20 .topline .pill svg,.fieldMap .weather svg{display:none}.followChips button{font-size:12px}.climb20 .stat .change small{font-size:10px}}
+@media(max-height:740px){#app{--foot:153px}.climb20 .homefoot{padding-block:6px 10px}.climb20 .stat{gap:2px}.climb20 .nextWalk{font-size:12px}.climb20 .stat .num{font-size:26px}}
+@media(max-width:385px){.fieldMap .pill,.climb20 .topline .pill{font-size:13px;padding:0 9px;gap:5px}.climb20 .stat .weight small{display:none}.climb20 .nextWalk{font-size:12px}.climb20 .stat .row{font-size:14px}}
+@media(max-width:345px){.climb20 .topline .pill svg,.fieldMap .weather svg{display:none}.followChips button{font-size:12px}.climb20 .stat .change small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.climb20 *{animation:none!important;transition:none!important}}
 
 .connected{--nav:calc(54px + var(--bt))}
@@ -74,7 +66,7 @@
 .connected #sky canvas{transition:opacity .28s}
 .connected .waiting #sky canvas{opacity:0}
 .connected .waiting #sky:after{content:"Открываем тропу…";position:absolute;inset:0;display:grid;place-items:center;color:#e3edf6;font-size:16px}
-.connected .waiting .hill .hit,.connected .waiting .compassRow{pointer-events:none}
+.connected .waiting .hill .hit,.connected .waiting .simOpen{pointer-events:none}
 .connected .identity .row{max-width:73%;overflow:hidden;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.connected #sky canvas{transition:none}}
 
@@ -95,20 +87,11 @@ body.connected:before{display:none}
  --lime:#d3e88f;--accent-bg:#64951c1e;--a:#ab510c;--b:#08716e
 }
 body.connected{color:var(--ink);background:var(--base)}
-body.connected #app{--foot:232px;box-shadow:none}
+body.connected #app{box-shadow:none}
 .connected #nav{border-color:var(--line);background:var(--base);padding:4px var(--p) calc(var(--bt) + 5px);gap:10px}
 .connected #nav button{color:var(--fog);font-size:13px;border-radius:15px}
 .connected #nav button:last-child{color:var(--ink);background:var(--panel2)}
-.connected .homefoot{padding-bottom:10px}
-.connected .climb20 .compassRow{margin:0;gap:10px;min-height:64px;flex:1;padding:7px 0 10px;background:none;border:0}
-.raceIcon{background:var(--accent-bg);border:none;width:40px;height:40px;border-radius:14px}
-.compassRow .upNextName{min-width:0}
-.compassRow .upNextName b,.compassRow .upNextName small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.compassRow .upNextName b{font-size:17px;font-weight:700;letter-spacing:-.02em}
-.duetRail{background:var(--panel2);width:20%;margin-inline:4px}
-.duetRail i{background:var(--gold)}
-.duetRail em{border-color:var(--base);height:12px;width:12px}
-.climb20 .people{gap:10px;align-items:stretch}
+.climb20 .people{gap:10px;align-items:stretch;flex:1}
 .connected .climb20 .stat{
  --c:#ffab69;position:relative;overflow:hidden;isolation:isolate;border:0;
  background:var(--c);
@@ -163,9 +146,7 @@ body.connected #app{--foot:232px;box-shadow:none}
 #meteo a,.phead .back{color:var(--gold)}
 #sheet .sheetclose .round{background:var(--panel2);color:var(--ink)}
 @media(max-height:740px){
- body.connected #app{--foot:207px}
  .connected .climb20 .stat{padding-block:9px;min-height:137px;gap:2px}
- .connected .climb20 .compassRow{min-height:54px;padding:5px 0 8px}
  .connected .climb20 .stat .num{font-size:29px}
  .connected .climb20 .stat .wideNum{font-size:23px}
 }
@@ -177,8 +158,6 @@ body.connected #app{--foot:232px;box-shadow:none}
  .stat .change small{font-size:10px}
  .stat .change b{font-size:16px}
  .stat .nextWalk b{font-size:13px}
- .connected .compassRow .duetRail{width:15%}
- .connected .compassRow .upNextName small{font-size:11px}
  .fieldMap .topline .pill{font-size:12px;gap:4px;padding-inline:8px}
 }
 @media(max-width:351px){
@@ -186,7 +165,7 @@ body.connected #app{--foot:232px;box-shadow:none}
  .connected .climb20 .stat .num{font-size:24px}
  .connected .climb20 .stat .wideNum{font-size:18px}
  .connected .topline .pill{white-space:nowrap}
- .connected .topline .pill svg,.connected .compassRow .duetRail{display:none}
+ .connected .topline .pill svg{display:none}
  .connected .followChips button{font-size:11px}
  .stat .identity .color{font-size:18px}
  .stat .identity .row,.stat .nextWalk b{font-size:13px}
