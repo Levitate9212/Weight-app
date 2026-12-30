@@ -151,6 +151,8 @@ const Camp = (() => {
     spark('campSpark',set);
     text('laneGoal',goal ? (goal.reached?'Цель взята · ':'Цель ')+kg(u.target) : 'Задай цель в боте');
     text('progressText',goal ? goal.pct+'%' : '—');
+    text('goalLeft',goal && !goal.reached ? 'Осталось '+kg(goal.left) : '');
+    hide('ticks',!goal);
     $('ticks').style.setProperty('--k',(goal?.pct||0)/100);
     $('ticks').classList.toggle('in',intro && !calm());
     if (goal?.reached) goalStrands(u.target,last.weight);
@@ -323,6 +325,18 @@ const Camp = (() => {
     });
   }
   function bind() {
+    // Match the existing diary and story cards, including older WebViews without color-mix.
+    $('dashboard').querySelectorAll('[data-tile]').forEach(tile=>{
+      const c=tile.dataset.tile;
+      tile.style.setProperty('--c',c);
+      tile.style.setProperty('--c1',wcMix(c,'w',.32));
+      tile.style.setProperty('--c2',wcMix(c,'b',.08));
+      tile.insertAdjacentHTML('beforeend',WC_SILK);
+    });
+    $('campAwards').onclick=()=>{
+      if(sheetMedal?.title && sheetMedal?.desc)openMedalSheet(sheetMedal);
+      else openAchScreen();
+    };
     $('dashboard').querySelectorAll('[data-ci]').forEach(i=>i.innerHTML=icon(i.dataset.ci));
     $('cpNav').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
     $('cpNav').querySelector('[data-go="camp"]').setAttribute('aria-current','page');
@@ -368,6 +382,8 @@ const Camp = (() => {
     const byId=new Map(Object.entries(globalData).map(([k,v])=>[k,H.daily(v?.entries,today)]));
     rows=byId.get(activeUserId)||[];
     if(!rows.length){
+      hide('cpStats',true);hide('campAwards',true);hide('achRow',true);
+      sheetMedal=null;
       hide('campCard',true);hide('cpMonth',true);hide('cpPlot',true);
       $('cpNav').querySelectorAll('button:not([data-go="camp"])').forEach(b=>b.disabled=true);
       hide('storyRing',true); hide('cpStory',true);
@@ -376,6 +392,7 @@ const Camp = (() => {
       renderMountain(u,0,null,null);
       toast('Пока нет замеров. Отправьте вес боту.');
     } else {
+      hide('cpStats',false);
       hide('campCard',false);hide('cpMonth',false);hide('cpPlot',false);
       $('cpNav').querySelectorAll('button').forEach(b=>b.disabled=false);
       if(uid!==activeUserId || !month || month<H.month(rows[0].d) || month>H.month(today)) {
@@ -387,9 +404,15 @@ const Camp = (() => {
       renderMountain(u,start,u.target||null,current);
       renderStats(u, H.streak(rows,today).current); renderRecBtn(u); renderStoryRing(u);
       hide('cpStory',$('storyRing').classList.contains('hidden'));
-      hide('achRow',!u.medals?.catalog?.length);
-      sheetMedal=u.medals?.next?.[0] || null;
-      $('achRow').title=sheetMedal?.title || 'Достижения';
+      const catalog=u.medals?.catalog || [];
+      hide('achRow',!catalog.length);
+      hide('campAwards',!catalog.length);
+      const earned=u.medals?.earned?.length ?? catalog.filter(m=>m.status==='earned').length;
+      sheetMedal=u.medals?.next?.[0] || catalog.find(m=>m.status==='next') || null;
+      const next=sheetMedal?.title;
+      text('achCount',earned+'/'+catalog.length);
+      text('achNextLine',next ? 'Дальше · '+next : earned===catalog.length ? 'Все медали получены' : 'Коллекция медалей');
+      $('campAwards').setAttribute('aria-controls',next && sheetMedal.desc ? 'sheet' : 'achScreen');
       renderPane();
     }
     series=H.shared([...byId.values()],today);

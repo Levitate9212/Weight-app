@@ -7,7 +7,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="./vershina20/kemerovo.js?v=22"></script>
   <script defer src="./camp/history.js?v=1"></script>
-  <script defer src="./camp/home.js?v=1"></script>
+  <script defer src="./camp/home.js?v=2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Golos+Text:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
@@ -951,7 +951,7 @@
     #errorText { font-size: 15px; line-height: 1.4; }
     #retryBtn { margin-top: 12px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; padding: 9px 16px; border-radius: 7px; }
   </style>
-  <link rel="stylesheet" href="./camp/home.css?v=1">
+  <link rel="stylesheet" href="./camp/home.css?v=2">
 </head>
 <body>
 
@@ -1016,8 +1016,13 @@
             </span>
             <span class="cp-mini"><span id="sparkRange"></span><i data-ci="expand"></i><span id="campSpark"></span></span>
           </button>
-          <div id="campGoal"><span id="laneGoal"></span><b id="progressText"></b></div>
-          <div class="g-bar" id="ticks"><i></i></div>
+          <section id="campGoal" class="cp" data-tile="#9BE15D" aria-label="Путь к цели">
+            <div class="cp-progress">
+              <strong id="progressText"></strong>
+              <span><b id="laneGoal"></b><small id="goalLeft"></small></span>
+            </div>
+            <div class="g-bar" id="ticks"><i></i></div>
+          </section>
         </section>
         <section id="cpPlot" aria-label="Динамика веса">
           <div class="cp-headline"><div><span id="plotLabel"></span><b id="plotValue"></b></div>
@@ -1026,17 +1031,25 @@
           <div id="cpPeriods" role="group" aria-label="Период"></div>
           <div id="cpGraph" role="slider" aria-label="Выбрать замер" tabindex="0" aria-valuemin="1"></div>
           <div class="cp-key"><span>Вес</span><span>Тренд</span><span id="cpAverage"></span></div>
-          <div id="cpRuler">
+          <div id="cpRuler" class="cp" data-tile="#9BE15D">
             <div><b id="remaining"></b><b id="plotPercent"></b></div>
             <div class="cp-rule"><i></i></div>
             <div><span id="plotStart"></span><span id="plotGoal"></span></div>
             <small id="plotEta"></small>
           </div>
-          <div id="cpStats">
-            <button onclick="explainStat('streak')"><i data-ci="flame"></i><span><b><span id="streakN"></span> дн.</b>Серия замеров</span></button>
-            <button onclick="explainStat('wo')"><i data-ci="bar"></i><span><b><span id="woWeek"></span><span> из 3</span></b>Тренировки</span></button>
-          </div>
         </section>
+        <section id="cpStats" aria-label="Личная статистика">
+          <button type="button" class="cp" data-tile="#6FB7FF" onclick="explainStat('wo')">
+            <span>Тренировки<b><span id="woWeek"></span><small> из 3 за неделю</small></b></span><i data-ci="bar"></i>
+          </button>
+          <button type="button" class="cp" data-tile="#FF9A3D" onclick="explainStat('streak')">
+            <span>Серия замеров<b><span id="streakN"></span><small id="streakUnit"></small></b></span><i data-ci="flame"></i>
+          </button>
+        </section>
+        <button id="campAwards" class="cp hidden" type="button" data-tile="#B48CFF">
+          <span><b>Достижения</b><small id="achNextLine"></small></span>
+          <strong id="achCount"></strong><i data-ci="more"></i>
+        </button>
         <section id="cpMonth" aria-label="Календарь замеров">
           <div class="cp-month-head"><h2 id="monthName"></h2><button id="monthNow">Сегодня</button>
             <button id="monthPrev" aria-label="Предыдущий месяц"><i data-ci="left"></i></button>
@@ -7045,8 +7058,9 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       const st = u.medals?.stats;
       const streak = st?.streak ?? fallbackStreak;
       $('streakN').textContent = streak;
-      $('woWeek').textContent = st ? st.workoutsWeek : '—';
-      $('woWeek').nextElementSibling.classList.toggle('hidden', !st);   // без данных с сервера — просто прочерк
+      $('streakUnit').textContent = ' ' + plural(streak, 'день', 'дня', 'дней');
+      $('woWeek').textContent = st?.workoutsWeek ?? '—';
+      $('woWeek').nextElementSibling.classList.toggle('hidden', st?.workoutsWeek == null);
     }
 
     function explainStat(kind) {
@@ -7056,11 +7070,11 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       if (kind === 'wo') {
         $('sTitle').textContent = 'Тренировки за неделю';
         $('sDesc').textContent = 'Сколько тренировок на этой неделе, считая с понедельника.';
-        const n = st ? st.workoutsWeek : 0;
+        const n = st?.workoutsWeek ?? 0;
         $('sLane').parentElement.classList.remove('hidden');
         $('sLane').style.width = Math.min(100, Math.round(n / 3 * 100)) + '%';
-        $('sList').innerHTML = `<dt>На этой неделе</dt><dd>${st ? n : '—'}</dd><dt>Ориентир</dt><dd class="need">3 в неделю</dd>` +
-          (st ? `<dt>Всего</dt><dd>${st.workoutsTotal}</dd>` : '');
+        $('sList').innerHTML = `<dt>На этой неделе</dt><dd>${st?.workoutsWeek ?? '—'}</dd><dt>Ориентир</dt><dd class="need">3 в неделю</dd>` +
+          (st?.workoutsTotal != null ? `<dt>Всего</dt><dd>${st.workoutsTotal}</dd>` : '');
         $('sNote').textContent = '3 тренировки за неделю — это «Активная неделя», за такие недели идут медали.';
       } else {
         $('sTitle').textContent = 'Серия взвешиваний';
