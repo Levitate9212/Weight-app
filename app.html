@@ -948,6 +948,113 @@
     #errorBox { margin: 40px 0; border-left: 4px solid var(--up); padding: 4px 0 4px 14px; }
     #errorText { font-size: 15px; line-height: 1.4; }
     #retryBtn { margin-top: 12px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; padding: 9px 16px; border-radius: 7px; }
+    /* Дневник. Фон берём из уже загружаемой сезонной карты. */
+    #dashboard { --space: 10px; --readable: #a9bac9; }
+    html.light #dashboard { --readable: #6a645b; }
+    .diary-switch { display:flex; gap:12px; align-items:center; }
+    .diary-switch:has(#storyRing.hidden):has(#userTabs.hidden) { margin-top:calc(-1 * var(--space)); }
+    .diary-switch #storyRing { position:relative; inset:auto; flex:none; width:42px; height:42px; }
+    .diary-switch .who { flex:1; min-width:0; margin:0; padding:4px; background:var(--panel); border-radius:17px; gap:4px; }
+    .diary-switch .who-name { flex:1; min-width:0; max-width:none; padding:0 6px; height:36px; border-radius:13px;
+      background:transparent; color:var(--readable); box-shadow:none; line-height:36px; }
+    .diary-switch .who-name::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%;
+      margin-right:7px; background:var(--person,var(--muted)); vertical-align:1px; }
+    .diary-switch .who-name.active { color:var(--ink); background:var(--panel2); box-shadow:0 2px 6px #0001; }
+    .summit-summary { position:relative; isolation:isolate; overflow:hidden; background:linear-gradient(125deg,#152537,#426888);
+      color:#fff; margin-top:var(--space); padding:16px; border-radius:23px; --pt-a:#c7f775; --pt-b:#92f2d5; --pt-c:#8ee6ff; }
+    .summit-view, .summit-summary::after { position:absolute; inset:0; pointer-events:none; z-index:-1; }
+    .summit-view img { width:100%; height:100%; display:block; object-fit:cover; object-position:50% 0; }
+    .summit-summary::after { content:""; background:linear-gradient(0deg,#0d2033 0%,#0d2033ea 26%,#122c4330 64%,transparent),
+      linear-gradient(90deg,#0d2033f5,#0d2033bc 35%,#0d203342 64%,transparent 90%); }
+    .summit-weight { display:flex; justify-content:space-between; gap:6px; align-items:flex-end; }
+    .summit-data { min-width:0; }
+    .summit-summary .cap { font-size:12px; text-transform:none; letter-spacing:.01em; color:#e4edf5; line-height:1.35; }
+    .summit-summary .big { margin:5px 0 8px; gap:5px; }
+    .summit-summary .big b { font-size:clamp(54px,17vw,74px); }
+    .summit-summary .big.long b { font-size:clamp(38px,12vw,56px); }
+    .summit-summary .big i { font:600 16px/1 var(--text); color:#eef6fa; }
+    .summit-summary .chg { display:flex; padding:0; align-items:center; gap:6px; }
+    .summit-summary #currDiffBadge { font-size:20px; font-weight:700; color:#e4edf5; }
+    .summit-summary #currDiffBadge.up { color:#ffb29c; }
+    .summit-summary #currDiffBadge.down { color:#c7f775; }
+    .summit-summary #currDiffBadge svg { width:15px; height:15px; }
+    .summit-summary #diffGap { margin:0; color:#e4edf5; }
+    .summit-summary #mtBtn { flex:none; border-radius:14px; padding:0 13px; min-height:42px; font-size:14px;
+      color:#121d24; background:#c5f474; gap:6px; box-shadow:0 2px 8px #08172729; font-weight:700; }
+    .summit-summary #mtBtn svg { width:18px; height:18px; }
+    .summit-summary #mtBtn:active { background:#a8dd53; }
+    .summit-goal { margin-top:14px; }
+    .summit-line { display:flex; justify-content:space-between; align-items:baseline; gap:6px; white-space:nowrap; font-size:13px; color:#c1d0df; }
+    .summit-line b { color:#fff; font-weight:600; }
+    .summit-line #progressText { font:700 23px/1 var(--num); color:#c5f474; }
+    #progressText small { font-size:.8em; }
+    .summit-goal .g-bar { margin-top:7px; height:6px; background:#ffffff35; }
+    .summit-goal .g-bar i { background:linear-gradient(90deg,#c5f474,#7fe3e0); }
+    .summit-goal .eta { display:flex; flex-wrap:wrap; gap:3px 6px; margin-top:8px; line-height:1.3; color:#bed0df; font-size:12px; }
+    .summit-goal .eta b { color:#fff; }
+    .summit-goal .eta svg { display:block; stroke:#c5f474; }
+    #dashboard .chart-panel { margin-top:var(--space); padding:12px 12px 8px; border-radius:20px; gap:6px; min-height:210px; }
+    .chart-key { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--readable); padding-inline:3px; }
+    .chart-key span { display:flex; align-items:center; gap:6px; }
+    .chart-key span::before { content:""; background:var(--ink); opacity:.7; width:7px; height:7px; border-radius:50%; }
+    .chart-key span+span::before { background:var(--volt); opacity:1; width:16px; height:3px; border-radius:2px; }
+    .chart-key b { font-weight:700; color:var(--ink); }
+    #dashboard .periods { margin:0; }
+    #dashboard .period-btn { min-height:33px; font-size:12px; flex:auto; padding-inline:3px; color:var(--readable); white-space:nowrap; }
+    #dashboard .period-btn.active { color:var(--volt); }
+    #dashboard .chart-box { min-height:122px; }
+    #dashboard .week-block { margin-top:var(--space); }
+    @media (max-width:365px) { #dashboard .days { gap:3px; } }
+    #dashboard .week-head { gap:6px; margin:0 0 6px; flex-wrap:wrap; }
+    #weekRange { font-size:14px; font-weight:650; }
+    #recBtn { background:var(--panel); border-radius:12px; color:var(--ink); min-height:34px; padding:0 11px; }
+    #recBtn svg { width:16px; height:16px; color:var(--volt); }
+    #todayBtn { min-height:34px; }
+    #todayBtn.hidden { display:none; }
+    #dashboard .day .dd { font-size:clamp(11px,3vw,13px); }
+    #dashboard .days { grid-template-columns:repeat(7,minmax(0,1fr)); }
+    #dashboard .day { min-width:0; }
+    #dashboard .day .dw { color:var(--readable); }
+    #dashboard .day.sel { background:var(--lime-btn); }
+    #dashboard .day.sel .dw, #dashboard .day.sel .dd { color:#121315; opacity:.85; }
+    #dashboard .day.sel.today .dw::after { background:#121315; }
+    #dashboard .st, #dashboard .achbtn { border-radius:17px; background:var(--panel); box-shadow:none; color:var(--ink); }
+    #dashboard .st { padding:10px 13px; }
+    #dashboard .st .k, #dashboard .st .v small, #dashboard .achbtn .l small { color:var(--readable); }
+    #dashboard .st .v small { font:600 13px/1 var(--text); }
+    #dashboard .st svg { color:var(--volt); }
+    #dashboard .st+.st svg { color:#ffab69; }
+    html.light #dashboard .st+.st svg { color:#be5b20; }
+    #dashboard .achbtn { padding:8px 10px 8px 14px; }
+    #dashboard .achbtn .pill { width:38px; height:38px; background:var(--panel2); color:var(--ink); }
+    #dashboard .achbtn .n { color:var(--volt); }
+    #dashboard .achbtn .l small { color:var(--readable); }
+    #dashboard .achbtn .l { flex:1; }
+    @media(max-height:820px) {
+      main { min-height:var(--tg-viewport-stable-height,100dvh); height:auto; }
+      #dashboard { flex:1 0 auto; }
+      #dashboard .chart-box { flex:1 0 122px; }
+    }
+    @media(max-width:365px) {
+      main { padding-inline:10px; }
+      #dashboard .period-btn { font-size:11px; padding-inline:1px; }
+      .summit-summary { padding-inline:12px; }
+      .summit-line { font-size:12px; }
+      .summit-summary #mtBtn { padding-inline:10px; font-size:13px; }
+      #dashboard .st { padding-inline:10px; }
+      #weekRange { font-size:12px; }
+      #recBtn { padding-inline:8px; }
+    }
+    @media(max-height:760px) {
+      #dashboard { --space:8px; }
+      .summit-summary { padding-block:11px; }
+      .summit-summary .big b { font-size:clamp(49px,15vw,61px); }
+      .summit-goal { margin-top:9px; }
+      #dashboard .chart-panel { min-height:177px; padding-block:9px 5px; gap:3px; }
+      #dashboard .chart-box { min-height:104px; flex-basis:104px; }
+      #dashboard .st { padding-block:7px; }
+      #dashboard .achbtn { padding-block:5px; }
+    }
   </style>
 </head>
 <body>
@@ -979,65 +1086,70 @@
     </div>
 
     <div id="dashboard" class="hidden">
-      <button id="storyRing" class="hidden" onclick="openStory()" aria-label="Итоги месяца"><span id="storyRingTxt">сен</span></button>
-      <nav id="userTabs" class="who hidden"></nav>
+      <div class="diary-switch">
+        <button id="storyRing" class="hidden" onclick="openStory()" aria-label="Итоги месяца"><span id="storyRingTxt"></span></button>
+        <nav id="userTabs" class="who hidden" aria-label="Чей дневник"></nav>
+      </div>
 
-      <section class="hero">
-        <div>
-          <p class="cap" id="currWeightLabel">Вес сегодня</p>
-          <div class="big"><b id="currWeight">—</b><i>кг</i></div>
+      <section class="summit-summary" aria-label="Вес и цель">
+        <div class="summit-view" id="summitView" aria-hidden="true"></div>
+        <div class="summit-weight">
+          <div class="summit-data">
+            <p class="cap" id="currWeightLabel">Текущий вес</p>
+            <div class="big"><b id="currWeight">—</b><i>кг</i></div>
+            <div class="chg">
+              <div id="currDiffBadge" class="flat">—</div>
+              <span id="diffGap"></span>
+            </div>
+          </div>
+          <button id="mtBtn" onclick="openMountain()" aria-controls="mtView"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20 9 6l5 9 3-5 5 10Z"/><path d="m6 12 3 1 2-3"/></svg>На гору</button>
         </div>
-        <div class="chg">
-          <div id="currDiffBadge" class="flat">—</div>
-          <span id="diffGap"></span>
+        <div class="summit-goal">
+          <div class="summit-line">
+            <span class="summit-target">Цель <b id="laneGoal">—</b></span>
+            <span id="goalLeftLine">Ещё <b id="goalLeft">—</b></span>
+            <b id="progressText">—</b>
+          </div>
+          <div class="g-bar" id="ticks"><i></i></div>
+          <p class="eta"><span id="goalEtaLabel">Прогноз</span> <b id="goalEtaText">—</b></p>
         </div>
       </section>
 
-      <section class="goal cp" style="--c:#9BE15D"><svg class="wc-silk" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><path d="M10 150 C60 90 110 120 210 20" stroke-width="1.2" opacity=".28"/><path d="M30 150 C80 96 130 118 210 40" stroke-width=".8" opacity=".2"/><path d="M60 150 C100 110 150 120 210 62" stroke-width="1.6" opacity=".14"/></svg>
-        <div class="g-row">
-          <div class="g-pct" id="progressText">—</div>
-          <div class="g-side">пройдено к цели <b id="laneGoal">—</b><br><span id="goalLeftLine">осталось <b id="goalLeft">—</b> · </span>тренд <b id="trendWeight">—</b></div>
-        </div>
-        <div class="g-bar" id="ticks"><i></i></div>
-        <p class="eta"><span id="goalEtaLabel">Цель будет взята:</span> <b id="goalEtaText">—</b></p>
-      </section>
-
-      <section class="chart-panel">
-        <div class="periods">
-          <button class="period-btn" data-p="14" onclick="setPeriod('14')">14 дн</button>
-          <button class="period-btn" data-p="30" onclick="setPeriod('30')">Месяц</button>
-          <button class="period-btn" data-p="90" onclick="setPeriod('90')">3 мес</button>
-          <button class="period-btn" data-p="180" onclick="setPeriod('180')">Полгода</button>
-          <button class="period-btn" data-p="365" onclick="setPeriod('365')">Год</button>
-          <button class="period-btn active" data-p="all" onclick="setPeriod('all')">Всё</button>
+      <section class="chart-panel" aria-label="Динамика веса">
+        <div class="chart-key"><span>Замеры</span><span>Тренд <b id="trendWeight">—</b></span></div>
+        <div class="periods" role="group" aria-label="Период графика">
+          <button class="period-btn" aria-pressed="false" data-p="14" onclick="setPeriod('14')">14 дн</button>
+          <button class="period-btn" aria-pressed="false" data-p="30" onclick="setPeriod('30')">Месяц</button>
+          <button class="period-btn" aria-pressed="false" data-p="90" onclick="setPeriod('90')">3 мес</button>
+          <button class="period-btn" aria-pressed="false" data-p="180" onclick="setPeriod('180')">Полгода</button>
+          <button class="period-btn" aria-pressed="false" data-p="365" onclick="setPeriod('365')">Год</button>
+          <button class="period-btn active" aria-pressed="true" data-p="all" onclick="setPeriod('all')">Всё</button>
         </div>
         <div class="chart-box"><canvas id="weightChart"></canvas><p id="chartNote" class="hidden">График не загрузился. Закройте и откройте приложение ещё раз.</p></div>
       </section>
 
       <section class="week-block">
         <div class="week-head">
-          <div class="wk-l">
-            <button id="mtBtn" class="cp" style="--c:#7FE3E0" onclick="openMountain()" aria-controls="mtView"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6.5-11 4 6.5 2.5-4L21 20z"/><path d="M9.5 9l1.8 3"/></svg>Гора</button>
-            <button id="recBtn" class="cp hidden" style="--c:#FFC93D" onclick="openRecords()" aria-controls="recScreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6.5l1.3-1.3"/></svg>Рекорды</button>
-          </div>
-          <button id="todayBtn" class="hidden" onclick="resetToToday()">К этой неделе ›</button>
+          <span id="weekRange"></span>
+          <button id="todayBtn" class="hidden" onclick="resetToToday()">Сегодня</button>
+          <button id="recBtn" class="hidden" onclick="openRecords()" aria-controls="recScreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6.5l1.3-1.3"/></svg>Рекорды</button>
         </div>
         <div id="days" class="days"></div>
         <p id="emptyWeekNote" class="hidden">На этой неделе замеров нет</p>
       </section>
 
       <section class="stats" id="statsRow">
-        <button class="st cp" style="--c:#6FB7FF" onclick="explainStat('wo')"><svg class="wc-silk" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><path d="M10 150 C60 90 110 120 210 20" stroke-width="1.2" opacity=".28"/><path d="M30 150 C80 96 130 118 210 40" stroke-width=".8" opacity=".2"/><path d="M60 150 C100 110 150 120 210 62" stroke-width="1.6" opacity=".14"/></svg>
+        <button class="st" onclick="explainStat('wo')">
           <span><span class="k">Тренировки</span><span class="v" style="display:block"><span id="woWeek">0</span><small>/3 в нед.</small></span></span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
         </button>
-        <button class="st cp" style="--c:#FF9A3D" onclick="explainStat('streak')"><svg class="wc-silk" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><path d="M10 150 C60 90 110 120 210 20" stroke-width="1.2" opacity=".28"/><path d="M30 150 C80 96 130 118 210 40" stroke-width=".8" opacity=".2"/><path d="M60 150 C100 110 150 120 210 62" stroke-width="1.6" opacity=".14"/></svg>
+        <button class="st" onclick="explainStat('streak')">
           <span><span class="k">Серия замеров</span><span class="v" style="display:block"><span id="streakN">0</span><small> дн</small></span></span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.5 3.2 5 5.6 5 9.5A5 5 0 0 1 7 12.5c0-1.9.8-3.3 1.8-4.5.3 1.6 1.2 2.6 2.4 2.8C10.9 8.3 11 5.6 12 3z"/></svg>
         </button>
       </section>
 
-      <button class="achbtn cp" style="--c:#B48CFF" id="achRow" onclick="openAchScreen()"><svg class="wc-silk" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><path d="M10 150 C60 90 110 120 210 20" stroke-width="1.2" opacity=".28"/><path d="M30 150 C80 96 130 118 210 40" stroke-width=".8" opacity=".2"/><path d="M60 150 C100 110 150 120 210 62" stroke-width="1.6" opacity=".14"/></svg>
+      <button class="achbtn" id="achRow" onclick="openAchScreen()">
         <span class="l"><b>Достижения</b><small id="achNextLine"></small></span>
         <span class="r"><span class="n" id="achCount">0</span><span class="pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></span>
       </button>
@@ -2196,19 +2308,17 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       const ids = Object.keys(globalData);
       if (ids.length <= 1) { nav.classList.add('hidden'); return; }
       nav.classList.remove('hidden');
-      nav.style.setProperty('--n', ids.length);
-      nav.style.setProperty('--i', Math.max(0, ids.indexOf(activeUserId)));
-      if (nav.childElementCount === ids.length) {           // те же люди: двигаем ползунок, не перерисовывая
-        [...nav.children].forEach((b, i) => { b.classList.toggle('active', ids[i] === activeUserId); b.textContent = globalData[ids[i]].name || ids[i]; });
-        return;
-      }
-      nav.innerHTML = '';
-      ids.forEach(uid => {
-        const b = document.createElement('button');
-        b.className = 'who-name' + (String(uid) === activeUserId ? ' active' : '');
-        b.textContent = globalData[uid].name || uid;
+      while (nav.childElementCount > ids.length) nav.lastElementChild.remove();
+      ids.forEach((uid, i) => {
+        const b = nav.children[i] || nav.appendChild(document.createElement('button'));
+        const name = globalData[uid].name || uid, active = uid === activeUserId;
+        const colour = /^(вад|vad)/i.test(name) ? '#ffab69' :
+          /^(алек|ал[её]|л[её]|ale|leh|lyo)/i.test(name) ? '#7fe3e0' : 'var(--muted)';
+        b.style.setProperty('--person', colour);
+        b.className = 'who-name' + (active ? ' active' : '');
+        b.textContent = name;
+        b.setAttribute('aria-pressed', String(active));
         b.onclick = () => selectUser(uid);
-        nav.appendChild(b);
       });
     }
 
@@ -2227,7 +2337,10 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
     function setPeriod(p) {
       currentPeriod = p;
       safeHaptic('light');
-      document.querySelectorAll('.period-btn').forEach(b => b.classList.toggle('active', b.dataset.p === p));
+      document.querySelectorAll('.period-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.p === p);
+        b.setAttribute('aria-pressed', String(b.dataset.p === p));
+      });
       chartReveal = true;
       renderDashboard();
     }
@@ -2290,6 +2403,9 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       monday.setDate(today.getDate() + (dow === 0 ? -6 : 1 - dow) + currentWeekOffset * 7);
       const days = [...Array(7)].map((_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
 
+      const dayMonth = d => d.toLocaleDateString('ru-RU', {day:'numeric', month:'short'}).replace(/\.$/, '');
+      const first = days[0].getMonth() === days[6].getMonth() ? days[0].getDate() : dayMonth(days[0]);
+      $('weekRange').textContent = first + ' – ' + dayMonth(days[6]);
       $('todayBtn').classList.toggle('hidden', currentWeekOffset >= 0);
 
       const ws = days[0].getTime(), we = days[6].getTime() + 86400000 - 1;
@@ -2306,7 +2422,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
         const entry = idx !== -1 ? all[idx] : null;
         let delta = '', cls = '';
         if (entry && idx > 0) {
-          const diff = parseFloat((entry.weight - all[idx - 1].weight).toFixed(1));
+          const diff = parseFloat((entry.weight - all[idx - 1].weight).toFixed(3));
           delta = diff > 0 ? `+${fmt(diff)}` : diff < 0 ? `−${fmt(Math.abs(diff))}` : '0';
           cls = diff < 0 ? 'down' : diff > 0 ? 'up' : '';
         }
@@ -6710,6 +6826,8 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       warmTerrain=new Image();
       warmTerrain.fetchPriority='low';
       warmTerrain.decoding='async';
+      warmTerrain.alt='';
+      warmTerrain.onload=()=>{$('summitView').replaceChildren(warmTerrain);};
       warmTerrain.onerror=()=>{warmTerrain=null;};
       warmTerrain.src='./vershina20/altai-map-'+season+'.webp?v=7';
     }
@@ -7280,15 +7398,17 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       const start = u.start || all[0].weight;
       const goal = u.target;
 
+      mtPrebuild();
       $('currWeightLabel').textContent = past ? `Замер за ${target.dateStr}` : 'Текущий вес';
+      $('currWeight').parentElement.classList.toggle('long', fmt(target.weight).length > 5);
       renderStats(u);
       odoTo($('currWeight'), target.weight, intro ? start : null);
       renderAchievements(u);
       renderRecBtn(u);
       renderStoryRing(u);
-      $('trendWeight').textContent = fmt(calculateSMA(all)[ti]);
+      $('trendWeight').textContent = fmt(calculateSMA(all)[ti]) + ' кг';
 
-      const diff = parseFloat((target.weight - prev.weight).toFixed(1));
+      const diff = parseFloat((target.weight - prev.weight).toFixed(3));
       // «За сутки» — только если прошлый замер был накануне, иначе «за N дн.»
       const gapDays = Math.max(1, Math.round((new Date(target.timestamp).setHours(0, 0, 0, 0) - new Date(prev.timestamp).setHours(0, 0, 0, 0)) / DAY_MS));
       const gapText = gapDays === 1 ? 'за сутки' : `за ${gapDays} ${plural(gapDays, 'день', 'дня', 'дней')}`;
@@ -7301,23 +7421,26 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
 
 
       if (goal) {
-        const total = Math.abs(goal - start);
-        const done = (start >= goal) ? start - target.weight : target.weight - start;
-        const pct = Math.max(0, Math.min(100, total > 0 ? Math.round(done / total * 100) : 100));
+        // Use the same gram precision and full percentage points as the trail.
+        const grams = value => Math.round(value * 1000);
+        const first = grams(start), end = grams(goal), current = grams(target.weight);
+        const total = Math.abs(end - first);
+        const done = first >= end ? first - current : current - first;
+        const goalDone = done >= total;
+        const pct = total ? Math.max(0, Math.min(100, Math.floor(done * 100 / total))) : goalDone ? 100 : 0;
         $('progressText').innerHTML = `${pct}<small>%</small>`;
         fillTicks(pct);
-        const leftKg = parseFloat(Math.abs(target.weight - goal).toFixed(1));
+        const leftKg = Math.abs(current - end) / 1000;
         $('goalLeft').textContent = `${fmt(leftKg)} кг`;
-        $('goalLeftLine').style.display = leftKg ? '' : 'none';
+        $('goalLeftLine').style.display = goalDone ? 'none' : '';
         $('laneGoal').textContent = `${fmt(goal)} кг`;
-        // Цель взята, если вес дошёл до неё или прошёл дальше (раньше при весе ниже
-        // цели писалось «нужен профицит калорий»)
-        const reached = start >= goal ? target.weight <= goal : target.weight >= goal;
-        const goalDone = reached || leftKg === 0;
-        $('goalEtaLabel').textContent = goalDone ? 'Цель взята' : 'Цель будет взята:';
-        if (goalDone) $('goalEtaText').innerHTML = GOAL_ICON;
-        if (goalDone && !past) goalStrands(goal, target.weight);
-        else $('goalEtaText').textContent = calculateGoalETA(all, goal, target.weight);
+        $('goalEtaLabel').textContent = goalDone ? 'Цель взята' : 'Прогноз';
+        if (goalDone) {
+          $('goalEtaText').innerHTML = GOAL_ICON;
+          if (!past) goalStrands(goal, target.weight);
+        } else {
+          $('goalEtaText').textContent = calculateGoalETA(all, goal, target.weight);
+        }
         renderMountain(u, start, goal, target.weight);
       } else {
         renderMountain(u, start, null, target.weight);
@@ -7325,8 +7448,8 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
         fillTicks(0);
         $('goalLeftLine').style.display = 'none';
         $('laneGoal').textContent = 'не задана';
-        $('goalEtaLabel').textContent = 'Цель будет взята:';
-        $('goalEtaText').textContent = 'цель не задана';
+        $('goalEtaLabel').textContent = '';
+        $('goalEtaText').textContent = 'Задай цель в боте';
       }
 
       let chartEntries = all;
