@@ -25,10 +25,11 @@ html.light #dashboard,html.light #recScreen,html.light #achScreen{
 }
 #dashboard button{touch-action:manipulation}
 #dashboard button:disabled{cursor:default}
+#dashboard #campGoal:disabled{opacity:1;-webkit-text-fill-color:currentColor}
 #dashboard button:not(:disabled):active{opacity:.76}
 #dashboard h1,#dashboard h2{font:700 clamp(21px,6.2vw,28px)/1.24 var(--cp-heading);letter-spacing:-.03em}
-#dashboard i[data-ci],#campIcon{display:grid;place-items:center;flex:none}
-#dashboard i[data-ci] svg,#campIcon svg,#dayWorkouts svg{display:block;width:21px;height:21px}
+#dashboard i[data-ci]{display:grid;place-items:center;flex:none}
+#dashboard i[data-ci] svg,#dayWorkouts svg{display:block;width:21px;height:21px}
 #dashboard:not([data-pane=camp]) #campHome,#dashboard:not([data-pane=camp]) #campCard,
 #dashboard[data-pane=camp] #diaryBar,#dashboard:not([data-pane=plot]) #cpPlot,
 #dashboard:not([data-pane=diary]) #cpMonth{display:none}
@@ -37,6 +38,7 @@ html.light #dashboard,html.light #recScreen,html.light #achScreen{
   height:206px;
   background:radial-gradient(ellipse at 18% 66%,#e0ad7766,transparent 58%),linear-gradient(#0b1528,#294863 74%,var(--cp-bg));
 }
+#campSky::after{content:'';position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(transparent,var(--cp-bg));pointer-events:none}
 #campSky[data-light=day]{background:linear-gradient(#24527d,#82bbde 57%,var(--cp-bg))}
 #campSky[data-light=dusk]{background:linear-gradient(#253651,#a8756a 46%,#f0ab73 67%,var(--cp-bg))}
 #campSky[data-light=night]::before{
@@ -49,7 +51,7 @@ html.light #dashboard,html.light #recScreen,html.light #achScreen{
 #campWeather{background:#20374dd6;white-space:nowrap}
 #campWeather i{color:#8ce3d6;margin-right:6px}
 #dashboard #mtBtn{position:absolute;right:var(--cp-pad);bottom:14px;min-height:44px;background:linear-gradient(135deg,#a8edea,#7fe3e0 62%,#75d1ce);color:#112336;gap:0;z-index:2;padding:0 16px;font-size:15px;box-shadow:0 4px 14px #0e193628}
-#island{position:absolute;bottom:1.6%;left:50%;transform:translateX(-50%);max-width:100%;z-index:1;pointer-events:none}
+#island{position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-width:100%;z-index:1;pointer-events:none}
 #islandArt{display:block;width:100%;height:100%;object-fit:contain;filter:brightness(var(--brightness,1))}
 #island.cp-missing{width:100%;height:100%;z-index:0}
 #island.cp-missing img{object-fit:cover;object-position:top;filter:brightness(.7);mask-image:linear-gradient(black 74%,transparent)}
@@ -70,48 +72,42 @@ html.light #dashboard,html.light #recScreen,html.light #achScreen{
 @keyframes cpFall{to{transform:translate(-28px,430px)}}
 #dashboard.covered #cpPrecip i,#dashboard.covered .cp-fire::after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#cpPrecip i,.cp-fire::after{animation:none}}
-#campStatus{border-radius:18px;padding:10px 13px}
-#campStatus{display:grid;grid-template-columns:38px 1fr auto 16px;gap:8px 11px;width:100%;text-align:left;align-items:center;border:1px solid var(--cp-rule);background:linear-gradient(125deg,#ffffff0d,transparent),var(--cp-panel)}
-#campIcon{background:#f1a04836;color:var(--cp-gold);border-radius:14px;width:38px;height:38px}
-#campStatus b{display:block;font:700 clamp(14px,3.75vw,17px)/1.25 var(--cp-heading)}
-#campStatus strong{color:var(--cp-gold);align-self:center;white-space:nowrap;font-size:14px}
-#campStatus small{display:block;color:var(--cp-soft);font-size:clamp(11px,2.9vw,13px);padding-top:3px}
-#campStatus>i:last-child{color:var(--cp-soft)}
-#dashboard #campStatus>i:last-child svg{width:17px}
 #cpBody{margin:var(--cp-gap) 0}
 #dashboard[data-pane=camp] #cpBody{margin:9px 0 11px}
 #dashboard #userTabs{display:flex;margin:0;gap:4px;padding:4px;background:var(--cp-panel);border-radius:16px}
 #userTabs .who-name{transition:none;flex:1;min-width:0;max-width:none;padding:0 5px;height:36px;border-radius:12px;box-shadow:none;color:var(--cp-soft);font:700 14px/1 var(--cp-heading)}
 #userTabs .who-name::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--person);vertical-align:1px}
 #userTabs .who-name.active{color:var(--cp-fg);background:var(--cp-btn);box-shadow:0 2px 6px #0001}
-#openPlot{width:100%;display:grid;grid-template-columns:1fr auto 18px;gap:6px;align-items:center;text-align:left;padding:10px 5px 11px;color:var(--cp-soft);font-size:13px}
+#openPlot{width:100%;display:grid;grid-template-columns:1fr auto 18px;gap:6px;align-items:center;text-align:left;padding:13px 4px 14px;color:var(--cp-soft);font-size:13px}
 #openPlot>span{display:block;min-width:0}
 .cp-num{display:block;color:var(--cp-soft);line-height:1;font-weight:700}
 #currWeight,#plotValue,#dayValue{font:700 clamp(42px,14vw,62px)/1.12 var(--cp-number);color:var(--cp-fg);letter-spacing:-.02em;display:inline-block}
-#currWeight.long{font-size:clamp(28px,9vw,40px)}
 #currWeight{margin:0 2px 3px 0}
-#campDelta{font:700 clamp(12px,3.35vw,15px)/1.35 var(--cp-heading);color:var(--cp-teal);text-align:right;max-width:38vw}
+#openPlot .cp-change{text-align:right;max-width:38vw}
+#campDelta{font:700 clamp(15px,4.6vw,21px)/1.3 var(--cp-heading);color:var(--cp-teal);letter-spacing:-.02em}
+#campInterval{display:block;color:var(--cp-soft);font:400 13px/1.35 CampInter,sans-serif;margin-top:2px}
+#campInterval:empty{display:none}
 #openPlot>i{color:var(--cp-soft)}
 #dashboard .plus{color:var(--cp-up)}
 /* The coloured panels follow the selected profile, the shared camp stays above. */
 #dashboard [data-tile]{border-radius:18px;color:#121719;text-align:left}
 #dashboard [data-tile] .wc-silk{width:63%;opacity:.94}
-#campGoal{padding:9px 15px 13px}
+#campGoal{display:block;width:100%;padding:12px 16px 15px}
 .cp-progress{display:flex;align-items:center;justify-content:space-between}
-#progressText{font:700 39px/1.1 var(--cp-number);letter-spacing:-.03em}
-.cp-progress>span{text-align:right;font:700 15px/1.2 var(--cp-heading)}
-.cp-progress small{font:600 12px/1.3 var(--cp-heading);display:block;opacity:.8;margin-top:2px}
-.cp-progress small:empty{display:none}
-#dashboard #ticks{background:rgba(18,19,21,.19);height:6px;margin-top:8px}
+#progressText{font:700 40px/1.1 var(--cp-number);letter-spacing:-.03em}
+.cp-progress>span{font:700 clamp(16px,4.25vw,19px)/1.24 var(--cp-heading)}
+.cp-progress small{font:700 13px/1.3 var(--cp-heading);display:block;opacity:.8;margin-top:3px}
+#goalLeft:empty + small{font:inherit;margin-top:0;opacity:1}
+#dashboard #ticks{display:block;background:rgba(18,19,21,.19);height:6px;margin-top:10px}
 #ticks i{background:#121719}
-#cpStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-#dashboard[data-pane=camp] #cpStats{margin-top:9px}
+#cpStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#dashboard[data-pane=camp] #cpStats{margin-top:11px}
 #dashboard:not([data-pane=camp]) #cpStats,#dashboard:not([data-pane=camp]) #campAwards{display:none}
-#cpStats button{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;font:700 13px/1.3 var(--cp-heading)}
-#cpStats b{display:block;font:700 28px/1.05 var(--cp-number);margin-top:2px}
-#cpStats small{font:700 12px/1.2 var(--cp-heading);opacity:.75}
+#cpStats button{padding:13px 15px;display:flex;align-items:center;justify-content:space-between;font:700 14px/1.3 var(--cp-heading)}
+#cpStats b{display:block;font:700 32px/1.05 var(--cp-number);margin-top:4px}
+#cpStats small{font:700 12px/1.2 var(--cp-heading);opacity:.78;margin-left:2px}
 #dashboard #cpStats i svg{width:24px;height:24px}
-#campAwards{display:flex;align-items:center;margin-top:9px;padding:10px 13px 10px 15px;width:100%;min-height:60px}
+#campAwards{display:flex;align-items:center;margin-top:11px;padding:12px 14px 12px 16px;width:100%;min-height:66px}
 #campAwards>span{display:block;min-width:0;flex:1}
 #campAwards b{font:700 16px/1.25 var(--cp-heading)}
 #achNextLine{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 12px/1.4 var(--cp-heading);opacity:.82;margin-top:2px}
@@ -297,24 +293,20 @@ html.light .feed-name small .sleep svg{color:#7648a6}
   :root{--cp-nav-height:64px}
   #dashboard{--cp-gap:12px}
   #campSky{height:165px}
-  #campStatus{padding:8px 12px}
-  #campStatus{gap:7px}
-  #openPlot{padding:8px 0}
+  #openPlot{padding:11px 3px}
   #currWeight{margin:0;font-size:clamp(36px,12vw,50px)}
-  #currWeight.long{font-size:clamp(28px,9vw,38px)}
-  #campGoal{padding:7px 14px 10px}
-  #progressText{font-size:32px}
-  #cpStats button{padding:8px 11px}
-  #campAwards{padding:7px 13px;min-height:54px}
+  #campGoal{padding:10px 14px 12px}
+  #progressText{font-size:35px}
+  #cpStats button{padding:10px 12px}
+  #cpStats b{font-size:28px}
+  #dashboard[data-pane=camp] #cpStats,#campAwards{margin-top:9px}
+  #campAwards{padding:9px 13px;min-height:59px}
   #cpNav{padding:3px var(--cp-pad) calc(5px + var(--cp-safe))}
   #cpNav button[aria-current]::before{top:-4px}
 }
 @media(max-width:365px){
   #campWeather{gap:0;padding:0 9px}
   #dashboard #campWeather svg{width:16px}
-  #campStatus{grid-template-columns:34px 1fr auto 16px;gap:6px;padding:10px}
-  #campIcon{width:34px;height:36px}
-  #campStatus strong{font-size:12px}
   #monthNow,#monthNext,#monthPrev{padding:0 6px}
   #plotValue{font-size:38px}
   #cpPeriods button{font-size:10px}
@@ -325,10 +317,9 @@ html.light .feed-name small .sleep svg{color:#7648a6}
 #plotValue small,#dayValue small{font:700 15px/1.1 CampInter,sans-serif;letter-spacing:0;opacity:.73}
 #dayValue.long{font-size:clamp(25px,8vw,40px)}
 #dashboard[data-pane=plot] #cpBody{margin-top:12px;display:flex;flex-direction:column;flex:1 0 auto}
-#dashboard[data-pane=camp]{justify-content:space-between}
-#dashboard[data-pane=camp] #campHome{flex:1;display:flex;flex-direction:column;justify-content:space-between}
-#dashboard[data-pane=camp] #campSky{flex:1 0 auto;max-height:98vw}
-#island{height:78%;width:auto;aspect-ratio:3/2;bottom:0;max-height:min(66.66vw,320px)}
+#dashboard[data-pane=camp] #campHome{flex:1 0 auto;display:flex;flex-direction:column}
+#dashboard[data-pane=camp] #campSky{flex:1 0 auto}
+#island{--camp-headroom:62px;height:min(78%,calc(100% - var(--camp-headroom)));width:auto;aspect-ratio:3/2;max-height:min(66.66vw,320px)}
 #islandArt{object-position:center bottom}
 @media(max-height:785px){
   .cp-headline{padding:10px 0}
@@ -341,30 +332,28 @@ html.light .feed-name small .sleep svg{color:#7648a6}
   .cp-headline{padding:10px 0}
 }
 @media(max-height:785px){
-  #island{left:44%}
   #dashboard #mtBtn{min-height:40px;padding:0 12px;bottom:8px;font-size:14px}
   #mtBtn i{margin-left:7px}
   #campWeather{min-height:38px}
-  #campStatus{padding:7px 11px}
-  #campStatus small{font-size:11px}
+  #island{--camp-headroom:55px}
 }
 @media(max-height:680px){
-  #island{left:42%}
+  #island{left:48%;max-width:96%}
   #campWeather{padding:0 9px;font-size:12px}
   #dashboard[data-pane=plot] .cp-headline{padding:6px 0}
 }
 @media(max-height:630px){
-  #dashboard[data-pane=camp] #campSky{height:122px}
-  #island{left:39%}
+  #dashboard[data-pane=camp] #campSky{height:148px}
+  #island{--camp-headroom:50px;left:46%;max-width:92%}
   #dashboard[data-pane=plot] #diaryBar{padding-top:5px}
   #dashboard[data-pane=plot] #cpBody{margin:4px 0}
   #dashboard[data-pane=plot] #cpPeriods button{height:31px}
-  #campStatus{padding:5px 10px;gap:4px 8px}
-  #campStatus small{padding-top:1px}
   #dashboard[data-pane=camp] #cpBody{margin:6px 0 7px}
   #dashboard[data-pane=camp] #cpStats,#campAwards{margin-top:6px}
   #openPlot{padding:5px 2px}
   #campGoal{padding:6px 12px 8px}
+  .cp-progress small{font-size:12px;margin-top:1px}
+  #cpStats b{margin-top:2px;font-size:26px}
   #dashboard #ticks{margin-top:5px}
   #campAwards{padding:6px 11px;min-height:44px}
   #campAwards b{font-size:14px}
@@ -377,9 +366,4 @@ html.light .feed-name small .sleep svg{color:#7648a6}
   #campDate{font-size:11px;margin-top:1px}
   #campWeather,#dashboard #mtBtn{min-height:38px}
   #dashboard #mtBtn{bottom:6px;font-size:13px}
-}
-
-@media(max-width:345px){
-  #campStatus{grid-template-columns:1fr auto 14px}
-  #dashboard #campIcon{display:none}
 }

@@ -7,7 +7,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="./vershina20/kemerovo.js?v=22"></script>
   <script defer src="./camp/history.js?v=3"></script>
-  <script defer src="./camp/home.js?v=4"></script>
+  <script defer src="./camp/home.js?v=5"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Golos+Text:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
@@ -951,7 +951,7 @@
     #errorText { font-size: 15px; line-height: 1.4; }
     #retryBtn { margin-top: 12px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; padding: 9px 16px; border-radius: 7px; }
   </style>
-  <link rel="stylesheet" href="./camp/home.css?v=4">
+  <link rel="stylesheet" href="./camp/home.css?v=5">
 </head>
 <body>
 
@@ -995,10 +995,6 @@
           <div id="cpPrecip" aria-hidden="true"></div>
           <button id="mtBtn" type="button" onclick="openMountain()" aria-controls="mtView">На гору <i data-ci="upRight"></i></button>
         </div>
-        <button id="campStatus" type="button" aria-controls="sheet" aria-haspopup="dialog">
-          <i id="campIcon" data-ci="pair"></i><span><b>Общая серия</b><small id="campHint"></small></span>
-          <strong id="campTotal"></strong><i data-ci="more"></i>
-        </button>
       </section>
       <section id="diaryBar">
         <button id="homeBack" aria-label="Назад"><i data-ci="left"></i></button>
@@ -1010,17 +1006,17 @@
       <div id="cpBody">
         <nav id="userTabs" class="who hidden" aria-label="Чей дневник"></nav>
         <section id="campCard" aria-label="Последний замер">
-          <button id="openPlot" type="button" aria-label="Открыть динамику веса">
+          <button id="openPlot" type="button" aria-controls="cpPlot" aria-label="Открыть динамику веса" aria-describedby="currWeightLabel currWeight campDelta campInterval">
             <span><span id="currWeightLabel"></span><span class="cp-num"><b id="currWeight"></b> кг</span></span>
-            <span id="campDelta"></span><i data-ci="more"></i>
+            <span class="cp-change"><b id="campDelta"></b><small id="campInterval"></small></span><i data-ci="more"></i>
           </button>
-          <section id="campGoal" class="cp" data-tile="#9BE15D" aria-label="Путь к цели">
-            <div class="cp-progress">
+          <button type="button" id="campGoal" class="cp" data-tile="#9BE15D" aria-controls="sheet" aria-haspopup="dialog">
+            <span class="cp-progress">
+              <span><b id="goalLeft"></b><small id="laneGoal"></small></span>
               <strong id="progressText"></strong>
-              <span><b id="laneGoal"></b><small id="goalLeft"></small></span>
-            </div>
-            <div class="g-bar" id="ticks"><i></i></div>
-          </section>
+            </span>
+            <span class="g-bar" id="ticks" aria-hidden="true"><i></i></span>
+          </button>
         </section>
         <section id="cpPlot" aria-label="Динамика веса">
           <div class="cp-headline"><div><span id="plotLabel"></span><b id="plotValue"></b></div>
@@ -1038,10 +1034,10 @@
           </button>
         </section>
         <section id="cpStats" aria-label="Личная статистика">
-          <button type="button" class="cp" data-tile="#6FB7FF" onclick="explainStat('wo')">
+          <button type="button" class="cp" data-tile="#6FB7FF" onclick="explainWorkouts()" aria-controls="sheet" aria-haspopup="dialog">
             <span>Тренировки<b><span id="woWeek"></span><small> из 3 за неделю</small></b></span><i data-ci="bar"></i>
           </button>
-          <button type="button" class="cp" data-tile="#FF9A3D" onclick="explainStat('streak')">
+          <button type="button" class="cp" data-tile="#FF9A3D" id="campStreak" aria-controls="sheet" aria-haspopup="dialog">
             <span>Личная серия<b><span id="streakN"></span><small id="streakUnit"></small></b></span><i data-ci="flame"></i>
           </button>
         </section>
@@ -7079,27 +7075,18 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       $('woWeek').nextElementSibling.classList.toggle('hidden', st?.workoutsWeek == null);
     }
 
-    function explainStat(kind) {
+    function explainWorkouts() {
       const u = globalData[activeUserId];
       const st = u && u.medals && u.medals.stats;
       safeHaptic('light');
-      if (kind === 'wo') {
-        $('sTitle').textContent = 'Тренировки за неделю';
-        $('sDesc').textContent = 'Сколько тренировок на этой неделе, считая с понедельника.';
-        const n = st?.workoutsWeek ?? 0;
-        $('sLane').parentElement.classList.remove('hidden');
-        $('sLane').style.width = Math.min(100, Math.round(n / 3 * 100)) + '%';
-        $('sList').innerHTML = `<dt>На этой неделе</dt><dd>${st?.workoutsWeek ?? '—'}</dd><dt>Ориентир</dt><dd class="need">3 в неделю</dd>` +
-          (st?.workoutsTotal != null ? `<dt>Всего</dt><dd>${st.workoutsTotal}</dd>` : '');
-        $('sNote').textContent = '3 тренировки за неделю — это «Активная неделя», за такие недели идут медали.';
-      } else {
-        $('sTitle').textContent = 'Серия взвешиваний';
-        $('sDesc').textContent = 'Сколько дней подряд ты взвешивался без пропусков. День начинается в 4:00, так что ночной замер считается за вчера.';
-        $('sLane').parentElement.classList.add('hidden');
-        const n = $('streakN').textContent;
-        $('sList').innerHTML = `<dt>Сейчас</dt><dd>${n} ${plural(+n || 0, 'день', 'дня', 'дней')}</dd><dt>Медали</dt><dd class="need">7, 30, 100, 365 дней</dd>`;
-        $('sNote').textContent = 'Если сегодня ещё не взвешивался, серия не сгорает до конца дня. Пропуск дня начинает серию заново.';
-      }
+      $('sTitle').textContent = 'Тренировки за неделю';
+      $('sDesc').textContent = 'Сколько тренировок на этой неделе, считая с понедельника.';
+      const n = st?.workoutsWeek ?? 0;
+      $('sLane').parentElement.classList.remove('hidden');
+      $('sLane').style.width = Math.min(100, Math.round(n / 3 * 100)) + '%';
+      $('sList').innerHTML = `<dt>На этой неделе</dt><dd>${st?.workoutsWeek ?? '—'}</dd><dt>Ориентир</dt><dd class="need">3 в неделю</dd>` +
+        (st?.workoutsTotal != null ? `<dt>Всего</dt><dd>${st.workoutsTotal}</dd>` : '');
+      $('sNote').textContent = '3 тренировки за неделю — это «Активная неделя», за такие недели идут медали.';
       $('sNote').classList.remove('hidden');
       $('sheetBack').classList.add('open');
       $('sheet').classList.add('open');
