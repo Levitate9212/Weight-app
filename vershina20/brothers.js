@@ -380,9 +380,22 @@ function isolate(d,w,x,y,sw,sh){
 // scales the result. Panning and pinch zoom never change a shadow or a seam.
 const {abs,min,max,round,exp,sin}=Math
 const lenses={"lamp0":[17,74],"headlamp1":[42,28]}
-function prepare(images,make,season,env){
- const cache=new Map()
- return images.map(img=>({levels:[img],cache,make,season,env}))
+// Exact row origins in full-resolution atlas coordinates (including gutters).
+const rows=[[0,272,524],[0,146,565,985,1243],[0,420,692,964,1236,1488],
+ [0,376,648,920,1192,1464],[0,272,544,816,1088,1360,1632,1904,2176,2448,2720,2980,3174,3348]]
+function stripe(name){
+ const [id,,sy]=frames[name]
+ const top=rows[id].filter(y=>y<=sy).pop()
+ return id+'-'+top
+}
+const keys=Object.fromEntries(Object.keys(frames).map(n=>[n,stripe(n)]))
+function prepare(tiles,make,season,env){return {tiles,cache:new Map(),make,season,env}}
+// Leave the contacts under the boots fixed. Give upright figures more leg
+// length without distorting faces, seated groups, crouches or their props.
+function stance(name){
+ const h=frames[name][4]
+ if(!/[01]$/.test(name)||h<170||/^(?:fire|kettle|animal|feed|mist|lens|gaiter|twig|lunch|artist|lock|temple|knees|laces|lowcam|inspect|unpack|geologist|ridgeLace|roll1|berry0|carpet|soup|utensil|case|plum|booklet|crouch|squat|sleep|sketch|tent|ship|bobber|whisk|crampon|lamp|headlamp)/.test(name))return 1
+ return 1.125
 }
 function groundType(x,y,season){
  if(y>879&&y<1039&&x>194&&x<490||y>1745&&y<1822&&x>310&&x<513)return 'deck'
@@ -392,7 +405,8 @@ function groundType(x,y,season){
 }
 function bundle(theme,name,x,y,h,flip){
  const [id,sx,sy,sw,sh,pivot,feet,tips]=frames[name]
- const {levels,cache,make,season,env}=theme.people[id]
+ const {tiles,cache,make,season,env}=theme.people
+ const {img:sheet,top:offset}=tiles.get(keys[name])
  const kind=groundType(x,y,season)
  const bank=theme.lit||[1,1,1,1]
  const index=y<800?2:y>1300?0:1
@@ -411,8 +425,8 @@ function bundle(theme,name,x,y,h,flip){
  const photo=name==='duoPhoto'||name==='selfie0'
  const salt=sw*.07+sh*.11
  // Use the painted detail at close range. Never oversample a small pose.
- const resolution=levels[0].paintScale||1
- const H=round(min(sh*resolution,max(202,min(390,h*3.15)))),W=round(H*sw/sh),unit=h/H
+ const stretch=stance(name)
+ const H=round(sh*stretch),W=sw,unit=h/sh
  const anchor=(flip?sw-pivot:pivot)*W/sw
  const pad=round(H*.09)+4
  const w=W+pad*2,v=H+pad*2
@@ -421,13 +435,20 @@ function bundle(theme,name,x,y,h,flip){
  ctx.translate(flip?pad+W:pad,pad)
  if(flip)ctx.scale(-1,1)
  ctx.imageSmoothingQuality='high'
- ctx.drawImage(levels[0],sx*resolution,sy*resolution,sw*resolution,sh*resolution,0,0,W,H)
+ const sy0=sy-offset
+ if(stretch===1)ctx.drawImage(sheet,sx,sy0,sw,sh,0,0,W,H)
+ else{
+   const hips=round(sh*.53),ankle=round(sh*.91),leg=ankle-hips
+   ctx.drawImage(sheet,sx,sy0,sw,hips,0,0,W,hips)
+   ctx.drawImage(sheet,sx,sy0+hips,sw,leg,0,hips,W,leg+H-sh)
+   ctx.drawImage(sheet,sx,sy0+ankle,sw,sh-ankle,0,ankle+H-sh,W,sh-ankle)
+ }
  ctx.restore()
  const img=ctx.getImageData(0,0,w,v),data=img.data
  isolate(data,w,pad,pad,W,H)
  const ground=theme.masks?.field
- const l=round(x-(anchor+pad)*unit)-4,t=round(y-h*1.1)-5
- const cols=round(unit*w+h*.74)+10,rows=round(h*1.46)+12
+ const l=round(x-(anchor+pad)*unit)-4,t=round(y-h*1.29)-5
+ const cols=round(unit*w+h*.74)+10,rows=round(h*1.66)+12
  const terrain=ground?.getImageData(l,t,cols,rows).data
  function sample(i,j){
    const u=round(x+(i-anchor-pad)*unit)-l,r=round(y+(j-H-pad)*unit)-t
@@ -459,7 +480,7 @@ function bundle(theme,name,x,y,h,flip){
  const lens=fire?tips[0]:lenses[name]||[0,0]
  const lampX=pad+(flip?sw-lens[0]:lens[0])*W/sw
  const lampY=pad+lens[1]*H/sh
- const contact=feet.map(([u,j,r])=>[pad+(flip?sw-u:u)*W/sw,pad+j*H/sh,max(1.2,r*W/sw)])
+ const contact=feet.map(([u,j,r])=>[pad+(flip?sw-u:u)*W/sw,pad+j+H-sh,max(1.2,r*W/sw)])
  const edge=new Int16Array(w).fill(-1)
  const support=new Float32Array(w)
  const base=H+pad
@@ -568,29 +589,8 @@ function bundle(theme,name,x,y,h,flip){
      for(let q=0;q<3;q++)data[k+q]=mix(data[k+q]*.77,terrain[seed+q]*.81,scatter)
    }
  }
- // Filter premultiplied colour at the map scale. Keep fine facial features
- // while allowing the snow or sky to show through the contour by a fraction
- // of a brush stroke. Never blend against a transparent black background.
- const paint=body,filtered=ctx.createImageData(w,v),px=filtered.data
- for(let j=pad-1;j<=base;j++)for(let i=pad-1;i<=pad+W;i++){
-   const k=(i+j*w)*4
-   let total=0,r=0,g=0,b=0
-   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-     const n=k+4*(dy*w+dx)
-     const f=(2-abs(dx))*(2-abs(dy))*data[n+3]
-     total+=f;r+=data[n]*f;g+=data[n+1]*f;b+=data[n+2]*f
-   }
-   if(!total)continue
-   const nearEdge=total<3900
-   const a=nearEdge?.82:(j<pad+.27*H?.163:.375)
-   const keep=data[k+3]*(1-a)*16
-   const scale=a*total+keep
-   px[k]=(a*r+keep*data[k])/scale
-   px[k+1]=(a*g+keep*data[k+1])/scale
-   px[k+2]=(a*b+keep*data[k+2])/scale
-   px[k+3]=scale/16
- }
- ctx.putImageData(filtered,0,0)
+ // Keep fine jacket and face detail. Preserve the source alpha contour.
+ ctx.putImageData(img,0,0)
  const reach=fire?.065:kind==='deck'?.18:(.34+.29*dusk+.125*dawn)*(.62+.38*ray)
  const drop=fire?.04:kind==='deck'?.067:.102+.044*dusk
  const start=round(H*.24),height=start+round(H*.29),width=w+Math.ceil(reach*H)+4
@@ -646,20 +646,20 @@ function bundle(theme,name,x,y,h,flip){
  // Integrate near-field occlusion along the measured outsole and pole tips.
  // Use the entire span for indirect shade and the contour for direct contact.
  const weights=new Float32Array(a.length),radius=round(H*.091),dy=round(H*.079)
+ // The horizontal kernel is identical at every contact column.
+ const kernels=Array.from({length:radius+1},(_,n)=>{
+   const q=(n/H)**2
+   return [exp(-q*2970)*.48/(.034*H),exp(-q*446)*.32/(.085*H),exp(-q*1230)*.48/(.051*H)]
+ })
  for(let i=0;i<w;i++){
    if(line[i]<0)continue
    const lip=line[i]+start-base-.32,sizes=.46+support[i]*.54
-   for(let u=-radius;u<=radius;u++){
-     const col=i+u
-     if(col<0||col>=width)continue
-     const dx=u/H
-     const core=exp(-dx*dx*2970)*.48/(.034*H)
-     const outer=exp(-dx*dx*446)*.32/(.085*H)
-     const middle=exp(-dx*dx*1230)*.48/(.051*H)
-     for(let j=max(0,round(lip)-dy);j<=min(height-1,round(lip)+dy);j++){
-       const f=(j-lip)/H
-       const shadow=outer*exp(-f*f*622)+middle*exp(-f*f*3410)+core*exp(-f*f*13700)
-       weights[col+j*width]+=shadow*sizes
+   for(let j=max(0,round(lip)-dy);j<=min(height-1,round(lip)+dy);j++){
+     const q=((j-lip)/H)**2
+     const a=exp(-q*13700)*sizes,b=exp(-q*622)*sizes,c=exp(-q*3410)*sizes
+     for(let u=max(-radius,-i);u<=min(radius,width-1-i);u++){
+       const kernel=kernels[abs(u)]
+       weights[i+u+j*width]+=kernel[0]*a+kernel[1]*b+kernel[2]*c
      }
    }
  }
@@ -673,7 +673,7 @@ function bundle(theme,name,x,y,h,flip){
    d[i+3]+=occlusion*((snow?194:212)-d[i+3])
  }
  ink.putImageData(shade,0,0)
- const out={paint,shadow,unit,origin:anchor+pad,base,start}
+ const out={paint:body,shadow,unit,origin:anchor+pad,base,start}
  if(cache.size>=10){
    const oldest=cache.keys().next().value
    const tile=cache.get(oldest)
@@ -691,7 +691,7 @@ function draw(c,theme,name,x,y,h,flip=false,opacity=1){
    const [u,j]=lenses[name]
    events.push([x+dir*s*(u-pivot),y+s*(j-v)])
  }
- if(opacity<=.002)return events
+ if(opacity<=.002||!theme.people.tiles.has(keys[name]))return events
  const {unit,origin,base,start,paint,shadow}=bundle(theme,name,x,y,h,flip)
  const alpha=c.globalAlpha*opacity
  function layer(tile,anchor){
@@ -704,6 +704,6 @@ function draw(c,theme,name,x,y,h,flip=false,opacity=1){
  else layer(paint,base)
  return events
 }
-return {frames,prepare,draw}
+return {frames,keys,prepare,draw,stance}
 })()
 if(typeof module!=='undefined')module.exports=Brothers

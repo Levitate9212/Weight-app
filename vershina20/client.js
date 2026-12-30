@@ -53,7 +53,28 @@ function closeSheet(){
 
 let scene='home',arg=0,stack=[],data,bookFilter=0,role=-1,noticeTimer,journeyQueue,selected=-1
 let weatherMode=0,seasonMode=0,live=Kemerovo.conditions(Date.now()),symbol='snow',skyline=''
-let leave,onLegacy,watcher,initialised=false,loadTimer
+let leave,onLegacy,watcher,initialised=false,loadTimer,themeWatcher
+if(parent===window)$('#intro').textContent='Открой гору из приложения в Telegram.'
+function syncDiary(){
+ const root=parent.document.documentElement
+ const sync=()=>{
+   const light=root.classList.contains('light')
+   document.documentElement.classList.toggle('light',light)
+   $('meta[name="theme-color"]').content=light?'#F4F1EA':'#17212B'
+ }
+ sync()
+ themeWatcher=new MutationObserver(sync)
+ themeWatcher.observe(root,{attributes:true,attributeFilter:['class']})
+ // The diary has already requested this stylesheet. Reuse its cache and
+ // let the map open even if the web fonts are unavailable.
+ const fonts=parent.document.querySelector('link[rel="stylesheet"][href^="https://fonts.googleapis.com/"]')
+ if(fonts?.sheet){
+   const link=document.createElement('link')
+   link.rel='stylesheet';link.href=fonts.href;link.referrerPolicy='no-referrer'
+   document.head.appendChild(link)
+ }
+}
+window.addEventListener('pagehide',()=>{themeWatcher?.disconnect();watcher?.stop()},{once:true})
 function render(){
  closeSheet();Field.clear()
  app.classList.toggle('full',scene==='roam')
@@ -76,7 +97,7 @@ function backScreen(){
  scene=name;arg=index;role=r;bookFilter=f;render();main.scrollTop=y
 }
 function exitTrail(legacy=false){
- clearTimeout(loadTimer);watcher?.stop();Field.clear();Mountain.switchTo('hidden')
+ clearTimeout(loadTimer);themeWatcher?.disconnect();watcher?.stop();Field.clear();Mountain.switchTo('hidden')
  if(legacy)onLegacy();else leave()
 }
 function resume(){
@@ -121,15 +142,18 @@ function act(cmd,e){
  if(a==='older'){arg=(arg+j+36)%36;role=-1;render()}
  if(a==='personShot'){role=j;const y=main.scrollTop;render();main.scrollTop=y}
  if(a==='reunion'){
+   if(!Mountain.ready)return showNotice('Карта загружается…')
    stack=[];scene='home';render()
    if($('#arrivalNote').hidden)Field.replay(data,j,+z,resume)
  }
  if(a==='atlas'||a==='free'){
+   if(!Mountain.ready)return showNotice('Карта загружается…')
    const rect=$('.hill').getBoundingClientRect()
    const who=a==='atlas'?Mountain.hit((e.clientX-rect.x)/rect.width,(e.clientY-rect.y)/rect.height):-1
    go('roam');if(who>=0)Mountain.navigate(who)
  }
  if(a==='track'){
+   if(!Mountain.ready)return showNotice('Карта загружается…')
    if(scene!=='roam')go('roam')
    Mountain.navigate(j)
    $$('.followChips button').forEach(b=>b.classList.toggle('selected',b.dataset.act===cmd))
@@ -141,7 +165,7 @@ app.addEventListener('click',e=>{
  if(e.target===veil)return closeSheet()
  const b=e.target.closest('[data-act]');if(b)act(b.dataset.act,e)
 })
-window.addEventListener('trailready',()=>{clearTimeout(loadTimer);app.classList.remove('waiting');if(scene==='book'||scene==='stamp')Field.photos(data);resume()})
+window.addEventListener('trailready',()=>{performance.mark?.('trail-first-frame');clearTimeout(loadTimer);app.classList.remove('waiting');if(scene==='book'||scene==='stamp')Field.photos(data);resume()})
 window.addEventListener('trailerror',()=>{if(!Mountain.ready&&data)exitTrail(true)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape')backScreen()})
 // The parent invokes this in the same origin. No Telegram token or fetching of weight history here.
@@ -150,6 +174,7 @@ window.initExpedition=(source,close,classic)=>{
  data=Expedition.read(Expedition.extract(source))
  if(!data)return false
  initialised=true;leave=close;onLegacy=classic
+ syncDiary()
  let store
  try{store=localStorage}catch{}
  journeyQueue=Expedition.journal(data,store)

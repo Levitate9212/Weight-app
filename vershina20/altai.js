@@ -258,7 +258,7 @@ function grade(pixels,season,env){
    }
    if(night>0){
     const hi=clip((lum-135)/120)**2
-    const l=lum*(1-sky*.41)*(1-.18*grey)
+    const l=(lum+(.08*lum-6))*(1-sky*.41)*(1-.18*grey)
     r=mix(r,4+.20*l+hi*47,night)
     g=mix(g,13+.39*l+hi*55,night)
     b=mix(b,27+.57*l+hi*57,night)
@@ -298,8 +298,7 @@ const landings=gatherings.map(({x,y,h},k)=>{
  return [[x-offset,y,h],[x+offset,y,h]]
 })
 const soloScale=[[.79,.68],[1,.59],[1,1],[1,.99],[.98,1],[.97,1.08]]
-function soloScene(c,theme,id,site,x,y,h){
- const name=P.major[sites[site]][id]+id
+function soloScene(c,theme,name,site,x,y,h){
  const [item]=E.draw(c,theme,name,x,y,h)
  if(!item)return
  const [px,py]=item
@@ -467,7 +466,8 @@ function animal(c,theme,[i,x,y,w]){
    halo(c,w*.06,-h*.017,w*.41,h*.05,'#284875',.27)
    for(const at of [-.21,-.12,.13,.19])halo(c,at*w,-h*.02,w*.08,h*.022,'#263f65',.51)
  }
- const picture=theme.people[1].levels[0],density=picture.paintScale||1
+ const picture=theme.people.tiles.get("1-0")?.img,density=1
+ if(!picture){c.restore();return}
  c.drawImage(picture,u*density,v*density,a*density,b*density,-w/2,-h,w,h)
  c.restore()
 }
@@ -663,8 +663,7 @@ function illustration(a,b,theme){
  const [pose,left]=decision(a,b,theme)
  return {name:pose+a.id,flip:!left,scale:proportions[pose]||1}
 }
-function activity(c,theme,a,b){
- const {name,flip,scale}=illustration(a,b,theme)
+function activity(c,theme,a,{name,flip,scale}){
  const opacity=theme.visible?.[a.id]??1
  const [lens]=E.draw(c,theme,name,a.x,a.y,a.h*scale,flip,opacity)
  if(!lens||!['lamp0','headlamp1'].includes(name)||opacity<.002)return
@@ -703,45 +702,42 @@ function changes(c,motion,z){
  }
 }
 
-function hikers(c,pair,theme){
- const {t,env,only}=theme,group=theme.members||cast(pair,theme)
+// Plan and paint from the same cast. A new picture only needs the rows
+// containing these poses, even when the brothers are on different spans.
+function actors(pair,theme){
+ const {env,only}=theme,group=theme.members||cast(pair,theme)
  const k=group[0].site
  const squirrel=p=>abs(p-56)<.08&&P.daylight(env)&&!theme.feature?.special
- const pairAlpha=min(...(theme.visible||[1,1]))
  const joint=togetherAt(pair,theme)
- if(joint){
-   const {name,x,y,h}=joint
-   const [tea]=E.draw(c,theme,name,x,y,h,false,pairAlpha)
-   if(tea){c.save();c.globalAlpha*=pairAlpha;vapour(c,t,...tea,h,1);c.restore()}
-   return
- }
- if(only==null&&pair.every(squirrel)){
-   E.draw(c,theme,'cedar',211,765,66,false,pairAlpha);return
- }
- if(only==null&&(theme.feature?.kind==='pass'||theme.meeting&&abs(theme.motion.meet-56)<2.4&&!P.exposed(env))){
-   E.draw(c,theme,'fist',213,765,69,false,pairAlpha);return
- }
- if(only==null&&k>=0&&k===group[1].site){
-   const {name,x,y,h}=gatherings[k]
-   c.save();c.globalAlpha*=pairAlpha
-   if(k===0)halo(c,x,y-5,94,24,'#fc9136',.4)
-   const items=E.draw(c,theme,name,x,y,h)
-   if(k===0)embers(c,theme,...items.shift(),y)
-   items.forEach((point,i)=>vapour(c,t,...point,h,i?1:-1))
-   c.restore();return
- }
+ if(joint)return [joint]
+ if(only==null&&pair.every(squirrel))return [{name:'cedar',x:211,y:765,h:66}]
+ if(only==null&&(theme.feature?.kind==='pass'||theme.meeting&&abs(theme.motion.meet-56)<2.4&&!P.exposed(env)))
+   return [{name:'fist',x:213,y:765,h:69}]
+ if(only==null&&k>=0&&k===group[1].site)return [gatherings[k]]
+ return group.filter(a=>only==null||only===a.id).map(a=>{
+   const {id,site,p}=a
+   if(site>=0)return {...a,name:P.major[sites[site]][id]+id}
+   if(squirrel(p)&&(only!=null||abs(pair[1-id]-p)>3))
+     return {...a,name:id?'feed1':'animal0',x:id?224:208,y:765,h:id?68:52,scale:1,flip:false}
+   return {...a,...illustration(a,group.find(o=>o.id!==id),theme)}
+ })
+}
+function hikers(c,pair,theme){
  const foreground=[]
- theme={...theme,foreground}
- for(const a of group){
-   const {x,y,h,id,p,site}=a
-   if(only!=null&&only!==id)continue
-   if(site>=0){
-     c.save();c.globalAlpha*=theme.visible?.[id]??1
-     soloScene(c,theme,id,site,x,y,h)
+ for(const actor of actors(pair,theme)){
+   const {name,x,y,h,id,site}=actor
+   if(id==null){
+     c.save();c.globalAlpha*=min(...(theme.visible||[1,1]))
+     if(name==='fireside')halo(c,x,y-5,94,24,'#fc9136',.4)
+     const items=E.draw(c,theme,name,x,y,h)
+     if(name==='fireside')embers(c,theme,...items.shift(),y)
+     items.forEach((point,i)=>vapour(c,theme.t,...point,h,i?1:-1))
      c.restore()
-   }else if(squirrel(p)&&(only!=null||abs(pair[1-id]-p)>3)){
-     E.draw(c,theme,id?'feed1':'animal0',id?224:208,765,id?68:52,false,theme.visible?.[id]??1)
-   }else activity(c,theme,a,group.find(o=>o.id!==id))
+   }else if(site>=0){
+     c.save();c.globalAlpha*=theme.visible?.[id]??1
+     soloScene(c,{...theme,foreground},name,site,x,y,h)
+     c.restore()
+   }else activity(c,{...theme,foreground},actor,actor)
  }
  for(const draw of foreground)draw()
 }
@@ -1455,5 +1451,5 @@ function draw(c,img,s,theme,weather){
  c.restore()
  medal(c,theme)
 }
-host.Altai={route,togetherAt,decision,illustration,sites,gatherings,resize(r){R=r;H=r*W},frame,camera,cast,prepareStage,W,H,BW,BH,stops,hit,names,passages,chapter,party,spot,scene,tour,duration,trip,project,grade,draw}
+host.Altai={actors,route,togetherAt,decision,illustration,sites,gatherings,resize(r){R=r;H=r*W},frame,camera,cast,prepareStage,W,H,BW,BH,stops,hit,names,passages,chapter,party,spot,scene,tour,duration,trip,project,grade,draw}
 })(typeof window==='undefined'?module.exports:window)

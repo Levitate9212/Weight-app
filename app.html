@@ -6213,7 +6213,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       if (!globalData || Object.keys(globalData).length!==2) return openClassicMountain();
       const f=expeditionFrame=document.createElement('iframe');
       f.title='Маршрут вдвоём'; f.referrerPolicy='no-referrer';
-      f.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147482000;border:0;background:#0b1c2b';
+      f.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147482000;border:0;background:var(--bg)';
       const fallback=()=>{
         if (f!==expeditionFrame) return;
         leaveExpedition();
@@ -6230,7 +6230,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
         } catch {fallback();}
       };
       f.onerror=fallback;
-      f.src='./vershina20/index.html?v=21';
+      f.src='./vershina20/index.html?v=22';
       navPush(backExpedition);
       expeditionTimer=setTimeout(fallback,16000);
       f.id='expeditionFrame';
@@ -6698,7 +6698,22 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       afterMglWarm.run = true;
       try { await afterMglWarm1(u); } finally { afterMglWarm.run = false; }
     }
-    function mtPrebuild() { /* Build the classic view only on demand. */ }
+    // Only the local seasonal backdrop is warmed. Diary data stays in memory.
+    let warmTerrain;
+    function mtPrebuild() {
+      const net=navigator.connection;
+      if (warmTerrain || expeditionFrame || document.hidden || !globalData ||
+          Object.keys(globalData).length!==2 || net?.saveData || /2g/.test(net?.effectiveType||'')) return;
+      const d=new Date(Date.now()+7*3600000), m=d.getUTCMonth()+1, day=d.getUTCDate();
+      const winter=m===12 || m<=2 || (m===3 && day<16) || (m===11 && day>=16);
+      const season=winter?'winter':m<=5?'spring':m<=8?'summer':'fall';
+      warmTerrain=new Image();
+      warmTerrain.fetchPriority='low';
+      warmTerrain.decoding='async';
+      warmTerrain.onerror=()=>{warmTerrain=null;};
+      warmTerrain.src='./vershina20/altai-map-'+season+'.webp?v=7';
+    }
+    $('mtBtn')?.addEventListener('pointerdown',mtPrebuild,{passive:true});
     async function afterMglWarm1(u) {
       const idle = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 3000 }) : setTimeout(r, 300));
       const free = async () => { do { await idle(); } while (COVER.on); };

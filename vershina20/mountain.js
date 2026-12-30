@@ -13,19 +13,44 @@ function cloudLayer(img){
  return tile
 }
 
-let deferResize=false,lag=0
+let lag=0
 let controlsInset=.18,tracked=0,deadline=0,rate=0
-// Use a single texture set for this page. The smaller sheets have the same
-// anchors and gutters, so zooming or switching seasons cannot change a pose.
-let group,inflight=""
-let fringe,art,raw,season,style='',nonce=0,mode='hidden',clock=0,ratio=1.25,raf=0,was=0,slow=0,low=/(iPhone|iPod)/.test(navigator.userAgent)&&screen.width<=414&&devicePixelRatio<=2||navigator.deviceMemory<=3||navigator.hardwareConcurrency<=4,env,theme,frame,lastPair=[53,63],moving=null,entered=0,paused=false
-const compact=low||(Math.min(screen.width,screen.height,innerWidth)<=414&&devicePixelRatio<=2)
-if(compact)low=true
-function texture(key){
- if(!compact||!key.startsWith('brothers-'))return load(key)
- return load('small/'+key).then(img=>{img.paintScale=.75;return img},()=>load(key))
+let inflight='',fringe,art,raw,season,style='',nonce=0,mode='hidden',clock=0,ratio=1.25,raf=0,was=0,slow=0
+let low=navigator.deviceMemory<=3||navigator.hardwareConcurrency<=4,env,theme,frame,lastPair=[53,63],moving=null,entered=0,paused=false
+// Keep individual rows alive across seasons and album pages. A corrupt or
+// unavailable strip can still be recovered from its original sheet.
+const tiles=new Map(),loads=new Map()
+const originals=['daypack','camp','trail','personal','path']
+function asset(src){
+ if(!loads.has(src))loads.set(src,load(src).catch(err=>{loads.delete(src);throw err}))
+ return loads.get(src)
 }
-const atlas=()=>group||(group=Promise.all(['brothers-daypack','brothers-camp','brothers-trail','brothers-personal','brothers-path','altai-vapor'].map(texture)).catch(error=>{group=null;throw error}))
+async function strip(key){
+ if(tiles.has(key))return
+ const [id,top]=key.split('-').map(Number)
+ try{tiles.set(key,{img:await asset('poses/'+key),top})}
+ catch{tiles.set(key,{img:await asset('brothers-'+originals[id]),top:0})}
+}
+function rowsFor(pair,stage){
+ return [...new Set(A.actors(pair,stage).map(a=>Brothers.keys[a.name]))]
+}
+function ensure(pair,stage,extra=[]){
+ const keys=[...rowsFor(pair,stage),...extra].filter(k=>!tiles.has(k))
+ return keys.length?Promise.all(keys.map(strip)):null
+}
+let pending=null
+function whenReady(pair,stage,run,done,extra){
+ const wait=ensure(pair,stage,extra)
+ if(!wait){run();return}
+ const request=pending={done,pair,stage,extra}
+ wait.then(()=>{
+   if(pending!==request)return
+   pending=null;run()
+ },()=>{
+   if(pending!==request)return
+   pending=null;window.showNotice?.('Не удалось загрузить сцену');done?.()
+ })
+}
 const saturate=x=>Math.min(1,Math.max(x,0)),ease=t=>t*t*(3-2*t)
 const at=A.sites,stages=[0,...at]
 const indexMap=[0,1,-1,2,-1,3]
@@ -37,7 +62,10 @@ function size(){
  // Reserve the toolbar plus breathing room beneath the boots on short displays.
  controlsInset=Math.min(.31,88/sky.clientHeight)
  ratio=Math.min(2.84,Math.max(.63,sky.clientHeight/sky.clientWidth))
- const w=Math.min(low?584:832,Math.round(sky.clientWidth*Math.min(devicePixelRatio,low?1.48:2))),h=Math.round(w*ratio)
+ // Adapt effects and cadence separately from sharpness. Never resize a
+ // visible map as a result of a late frame.
+ const cap=navigator.deviceMemory<=3?860:1152
+ const w=Math.min(cap,Math.round(sky.clientWidth*Math.min(devicePixelRatio,3))),h=Math.round(w*ratio)
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  A.resize(ratio)
  ctx.setTransform(w/A.W,0,0,w/A.W,0,0)
@@ -49,13 +77,18 @@ async function set(s,e){
  inflight=name
  const id=++nonce
  try{
- const [sprites,img]=await Promise.all([atlas(),season===s&&raw?raw:load('altai-map-'+s)])
+ const stage={env:e,season:s,mode,record:homeHigh||lastPair}
+ const [img]=await Promise.all([season===s&&raw?raw:asset('altai-map-'+s),
+   ensure(lastPair,stage)])
+ if(pending)await ensure(pending.pair,{...pending.stage,...stage},pending.extra)
+ if(moment)await ensure(moment.pair,{...stage,only:moment.both?null:moment.id,feature:moment.mini})
+ if(motion?.overtake>=0)await Promise.all(meetingRows(motion,stage).map(strip))
  if(id!==nonce)return
  const bg=make(A.BW,A.BH),b=bg.getContext('2d',{willReadFrequently:true})
  b.drawImage(img,0,0)
  const pixels=b.getImageData(0,0,A.BW,A.BH)
  A.grade(pixels,s,e);b.putImageData(pixels,0,0)
- let masks=A.prepareStage(b,make,s)
+ const masks=A.prepareStage(b,make,s)
  fringe=make(724,290)
  const fg=fringe.getContext('2d')
  fg.drawImage(bg,0,0,724,7,0,0,724,290)
@@ -63,18 +96,24 @@ async function set(s,e){
  fg.fillStyle=fade;fg.fillRect(0,0,724,290)
  const retired=theme,old=art
  art=bg;raw=img;env=e;season=s;style=name
- theme={season,env,people:Brothers.prepare(sprites.slice(0,5),make,s,e),vapor:cloudLayer(sprites[5]),masks}
+ theme={season,env,people:Brothers.prepare(tiles,make,s,e),vapor:retired?.vapor,masks}
  document.documentElement.style.setProperty('--map','url(altai-map-'+s+'.webp?v=7)')
  document.documentElement.dataset.season=s
  if(old)old.width=1
  if(retired){
-   retired.people[0].cache.clear()
+   retired.people.cache.clear()
    for(const mask of retired.masks)if(mask.tile)mask.tile.width=1
    for(const layer of Object.values(retired.masks.rails))layer.tile.width=1
    for(const crown of retired.masks.tops)crown.tile.width=1
  }
  size();paint();start()
  window.dispatchEvent(new Event('trailready'))
+ if(Trail.daylight(e)&&!tiles.has('1-0'))strip('1-0').then(()=>{
+   if(reduce.matches)paint()
+ }).catch(()=>{})
+ if(!theme.vapor)asset('altai-vapor').then(img=>{
+   if(theme&&!theme.vapor){theme.vapor=cloudLayer(img);if(reduce.matches)paint()}
+ }).catch(()=>{})
  }catch(err){if(id!==nonce)return;window.dispatchEvent(new Event('trailerror'));console.error('Не загрузилась панорама',err);window.showNotice?.('Не загрузилась гора. Обнови страницу.')}
  finally{if(id===nonce)inflight=""}
 }
@@ -141,8 +180,16 @@ function inspect(feature,pair,id=null,zoom=false){
  if(zoom)slideFrom=null
  paint();start()
 }
+function meetingRows(change,stage){
+ const poses={...stage,meeting:true,motion:change}
+ return rowsFor(change.to,poses)
+}
 function travel(change,done){
  if(!change||!art||reduce.matches){done?.();return}
+ whenReady(change.to,{...theme,record:homeHigh||change.to},()=>beginTravel(change,done),done,
+   change.overtake>=0?meetingRows(change,{...theme,record:homeHigh||change.to}):[])
+}
+function beginTravel(change,done){
  const seats=pair=>A.cast(pair,{...theme,mode,record:pair}).sort((a,b)=>a.id-b.id)
  motion={...change,origin:seats(change.from),destination:seats(change.to),at:clock,done,length:change.overtake>=0?5.8:3.85}
  trackingAt=clock
@@ -172,9 +219,11 @@ function travelShot(base){
 function sideTrip(o,id,both,done){
  if(!['sim','still'].includes(mode))return
  const pair=both?[o.p,o.p]:id?[0,o.p]:[o.p,0]
- moment={mini:o,id,both,pair,from:latestCam,at:clock,done}
- simEvent=null;slideFrom=null
- paint();start()
+ whenReady(pair,{...theme,feature:o,only:both?null:id},()=>{
+   moment={mini:o,id,both,pair,from:latestCam,at:clock,done}
+   simEvent=null;slideFrom=null
+   paint();start()
+ },done)
 }
 function miniShot(base){
  const {at:start,pair,both,id,mini,from}=moment,age=clock-start,still=reduce.matches
@@ -191,12 +240,15 @@ function celebrate(item,done){
  if(mode!=='sim'&&mode!=='still')return
  const {j,id,both}=item
  const p=at[j],pair=both?[p,p]:[id===0?p:0,id===1?p:0]
- moment={j,id,both,pair,from:latestCam,at:clock,done}
- soloFocus=false;simEvent=null;slideFrom=null
- if(both&&lastPair[0]!==lastPair[1])closeUp=false
- paint();start()
+ whenReady(pair,{...theme,only:both?null:id},()=>{
+   moment={j,id,both,pair,from:latestCam,at:clock,done}
+   soloFocus=false;simEvent=null;slideFrom=null
+   if(both&&lastPair[0]!==lastPair[1])closeUp=false
+   paint();start()
+ },done)
 }
 function finish(){
+ if(pending){const cb=pending.done;pending=null;cb?.();return}
  if(motion){
    const f=motion.done;motion=null;paint();f?.();return
  }
@@ -254,21 +306,21 @@ function pick(pair,instant=false,focus=-1,record=pair){
 }
 function homeCamera(p){
  const q=A.cast(p,{...theme,t:clock,mode,record:homeHigh||p,still:reduce.matches}),tail=Math.max(...q.map(a=>a.y))
- const top=Math.min(...q.map(a=>a.y-a.h))
+ const top=Math.min(...q.map(a=>a.y-a.h*1.14))
  const l=Math.min(...q.map(a=>a.x-a.h*.48)),r=Math.max(...q.map(a=>a.x+a.h*.48))
  const inset=Math.min(.26,controlsInset)
- const zoom=reduce.matches||mode==='roam'?1:ease(saturate((clock-entered)/1.58))
- const fit=Math.min(724,Math.max(331,(r-l)*1.24,(tail-top)/(ratio*Math.max(.36,1-inset*2-.08))))
- const w=Math.min(724,fit+(724-fit)*(1-zoom)),h=ratio*w
+ const zoom=reduce.matches||mode==='roam'?1:ease(saturate((clock-entered)/.66))
+ const fit=Math.min(724,Math.max(232,Math.max(...q.map(a=>a.h))*2.88,(r-l)*1.13,(tail-top)/(ratio*Math.max(.36,1-inset*2-.08))))
+ const w=Math.min(724,fit*(1+.085*(1-zoom))),h=ratio*w
  const cx=(l+r)/2+drift*w*.08
- let cam=clampView({x:cx,y:(top+tail)*.5-h*.018,w})
+ let cam=clampView({x:cx,y:(top+tail)*.5-h*.008,w})
  scaled=lensFrom+(lensGoal-lensFrom)*(reduce.matches?1:ease(saturate((clock-lensAt)/.78)))
  if(watched>=0&&scaled){
   const who=q.find(d=>d.id===watched),ww=288
   const to=clampView({x:who.x,y:who.y-.46*who.h,w:ww})
   cam=easeCamera(cam,to,scaled)
  }
- anchors=q.map(a=>({...projected(a.x,a.y,a.h,cam),id:a.id}))
+ anchors=q.map(a=>({...projected(a.x,a.y,a.h*1.1,cam),id:a.id}))
  return cam
 }
 // The close-up is framed in the space above the controls, including on short phones.
@@ -317,7 +369,7 @@ let roam=null,move=null,lastInput=-100
 function clampView({x,y,w}){
  w=Math.max(108,Math.min(724,w))
  const half=w*ratio/2
- return {x:Math.max(w/2,Math.min(724-w/2,x)),y:Math.max(half-95,Math.min(2172-half+64,y)),w}
+ return {x:Math.max(w/2,Math.min(724-w/2,x)),y:Math.max(half-95,Math.min(2172-half,y)),w}
 }
 function moveView(goal,instant=false){
  const to=clampView(goal)
@@ -330,7 +382,7 @@ function navigate(id){
  if(mode!=='roam')return
  if(id<0)return moveView(homeCamera(lastPair))
  const a=A.cast(lastPair,{...theme,record:homeHigh||lastPair,mode}).find(a=>a.id===id)
- moveView({x:a.x,y:a.y-.47*a.h,w:Math.max(a.h*2.35,164)})
+ moveView({x:a.x,y:a.y-.53*a.h,w:Math.max(a.h*2.32,156)})
 }
 function pan(u,v,x,y,factor){
  if(mode!=='roam'||!roam)return
@@ -351,11 +403,27 @@ function postcard(canvas,p,id=-1){
  const pair=id<0?[p,p]:id?[0,p]:[p,0],only=id<0?null:id
  const feature=Trail.match(p)
  const base={...theme,only,feature,t:3.47,quality:.55,mode:'sim',visible:[1,1],record:pair,still:true}
+ const wait=ensure(pair,base,Trail.daylight(env)&&[19,84].includes(p)?['1-0']:[])
+ if(wait){
+   wait.then(()=>{if(canvas.isConnected)postcard(canvas,p,id)},()=>{
+     if(canvas.isConnected)window.showNotice?.('Не удалось открыть снимок')
+   })
+   return false
+ }
  const group=A.cast(pair,base).filter(a=>only==null||only===a.id)
  const stage=A.togetherAt(pair,base)||(id<0?A.gatherings[at.indexOf(p)]:null)
  let l=Math.min(...group.map(a=>a.x-a.h*.5)),r=Math.max(...group.map(a=>a.x+a.h*.5))
  let t=Math.min(...group.map(a=>a.y-a.h)),b=Math.max(...group.map(a=>a.y))
  if(stage){l=stage.x-stage.h*.73;r=stage.x+stage.h*.73;t=stage.y-stage.h;b=stage.y}
+ // Frame the actual clothing, raised arms and equipment, not just
+ // the nominal standing height. Leave space above hats for the album.
+ for(const actor of A.actors(pair,base)){
+   const {name,x,y,h,scale=1,flip=false}=actor
+   const [,,,sw,sh,pivot]=Brothers.frames[name]
+   const u=h*scale/sh,anchor=flip?sw-pivot:pivot
+   l=Math.min(l,x-u*anchor);r=Math.max(r,x+u*(sw-anchor))
+   t=Math.min(t,y-h*scale*Brothers.stance(name));b=Math.max(b,y)
+ }
  if(p===56&&Trail.daylight(env)){l=151;r=275;t=690;b=775}
  if(p===100)t-=29
  let width=Math.min(724,Math.max((r-l)*1.18,(b-t)*1.33*w/h,109))
@@ -424,12 +492,10 @@ function paint(){
  const elapsed=performance.now()-then
  if(!low){
    slow=elapsed>21?slow+1:Math.max(0,slow-.25)
-   // Avoid reallocating the canvas partway through a pan or an arrival.
-   if(slow>=5){low=true;deferResize=true}
+   // Only reduce particle count and refresh rate on slower devices.
+   if(slow>=5)low=true
  }
- if(deferResize&&!active()){
-   deferResize=false;size();paint()
- }
+
 }
 function active(){return (mode==='roam'&&(move||clock-lastInput<.36))||!!motion||(moment&&!reduce.matches&&(clock-moment.at<1||clock-moment.at>(moment.mini?2.95:4.7)))||mode==='show'||(mode==='sim'&&clock-simTouch<1.65)||(mode==='still'&&(grabbed||Math.abs(drift-aimX)>.01||clock-lensAt<1||clock-entered<1.8))}
 
@@ -440,12 +506,12 @@ function tick(t){
  if(reduce.matches&&!moment&&!motion&&mode!=='show'){paint();return}
  if((paused&&mode==='show')||(reduce.matches&&mode!=='show'&&!moving&&!moment&&!motion))return
  if(!was)was=t
- // Use elapsed visible time, including on throttled displays. The overlay
- // and visibility handlers reset 'was' whenever the trail is paused.
- const dt=Math.max(0,(t-was)/1000);was=t
+ // Cap the size of one camera step after a long decode or resize.
+ // The overlay and visibility handlers reset 'was' while paused.
+ const dt=Math.min(.075,Math.max(0,(t-was)/1000));was=t
  if(dt>.046&&dt<1&&!low){
    lag++
-   if(lag>=6){low=true;deferResize=true}
+   if(lag>=6)low=true
  }else if(dt>0&&dt<.025)lag=Math.max(0,lag-.35)
  clock+=dt
  if(motion&&clock-motion.at>=motion.length)finish()
@@ -468,7 +534,7 @@ function start(){
  if(!raf&&mode!=='hidden'&&!document.hidden&&art&&!((mode==='show'&&paused)||(mode!=='show'&&reduce.matches&&!moving&&!moment&&!motion)))raf=requestAnimationFrame(tick)
 }
 function switchTo(next,pair,from){
- moment=null;motion=null;preview=null;trackingAt=clock;closeUp=false;soloFocus=false
+ pending=null;moment=null;motion=null;preview=null;trackingAt=clock;closeUp=false;soloFocus=false
  if(next==='sim'){high=pair.slice();simEvent=null;slideFrom=null;lastChanged=[-30,-30];simTouch=-20}
  drift=0;aimX=0;grabbed=false;watched=-1;scaled=lensFrom=lensGoal=0
  rate=0;deadline=0
