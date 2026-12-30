@@ -1,6 +1,6 @@
 'use strict';
 const $=q=>document.querySelector(q),$$=q=>Array.from(document.querySelectorAll(q))
-const app=$('#app'),main=$('#view'),nav=$('#nav'),veil=$('#veil'),sheet=$('#sheet')
+const app=$('#app'),main=$('#view'),veil=$('#veil'),sheet=$('#sheet')
 Object.assign(paths,{zoom:'M17 17L22 22M19 11A8 8 0 1 1 3 11A8 8 0 1 1 19 11M7 11H15M11 7V15',minus:'M17 17L22 22M19 11A8 8 0 1 1 3 11A8 8 0 1 1 19 11M7 11H15',play:'M6 4L20 12L6 20Z',pause:'M8 5V19M16 5V19',repeat:'M3 11A9 9 0 1 1 5 18M3 4V11H10',rain:'M5 15A4 4 0 0 1 5 7A7 7 0 0 1 18 8A4 4 0 0 1 19 15M9 14L7 19M13 16L11 21M17 14L15 19',cloud:'M6 18A5 5 0 0 1 5 8A7 7 0 0 1 18 9A4.5 4.5 0 0 1 18 18Z',eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM12 8.5A3.5 3.5 0 1 0 12.01 8.5',sunset:'M2 17H22M6 21H18M6 17A6 6 0 0 1 18 17M12 3V7M3 7L6 10M21 7L18 10',grid:'M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z'})
 const icon=(k,s=21,cl='')=>`<svg class="${cl}" aria-hidden="true" height="${s}" width="${s}" viewBox="0 0 24 24" fill="${k==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
 const btn=(a,t,c='',extra='')=>`<button type="button" class="${c}" data-act="${a}" ${extra}>${t}</button>`
@@ -44,13 +44,13 @@ function weatherSheet(){
 function showNotice(text){let n=$('#notice');n.textContent=text;n.classList.add('visible');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.classList.remove('visible'),2550)}
 let oldFocus
 function openSheet(html,name){
- if(veil.hidden){oldFocus=document.activeElement;veil.hidden=false;main.inert=nav.inert=true}
+ if(veil.hidden){oldFocus=document.activeElement;veil.hidden=false;main.inert=true}
  sheet.setAttribute('aria-label',name)
  sheet.innerHTML=`<div class="sheetclose">${circle('close','close','Закрыть','mini')}</div>`+html
  sheet.scrollTop=0;sheet.querySelector('button').focus({preventScroll:true})
 }
 function closeSheet(){
- if(!veil.hidden){main.inert=nav.inert=false;veil.hidden=true;oldFocus?.focus?.({preventScroll:true})}
+ if(!veil.hidden){main.inert=false;veil.hidden=true;oldFocus?.focus?.({preventScroll:true})}
 }
 
 let scene='home',arg=0,stack=[],data,bookFilter=0,role=-1,noticeTimer,journeyQueue,selected=-1
@@ -132,7 +132,6 @@ function act(cmd,e){
  const [a,v,z]=cmd.split(':'),j=+v||0
  if(a==='back')backScreen()
  if(a==='exit')exitTrail()
- if(a==='classic')exitTrail(true)
  if(a==='compare')comparison()
  if(a==='finishScene')Mountain.finish()
  if(a==='climate')weatherSheet()

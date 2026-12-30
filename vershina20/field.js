@@ -4,20 +4,18 @@ const Field=(()=>{
  function home(d,real=false){
   return `<div class="home climb20"><div class="hill">
   ${btn('atlas','','hit','aria-label="Рассмотреть склон"')}
-  <div class="line topline">${real?circle('exit','left','Вернуться к дневнику','glass'):''}${btn('climate',weatherText(),'weather glass pill','id="weather"')+btn(real?'itinerary':'go:route',icon('map',17,'gold')+'Маршрут','pill glass mapPill')}</div>
+  <div class="line topline">${real?circle('exit','left','Вернуться в лагерь','glass'):''}${btn('climate',weatherText(),'weather glass pill','id="weather"')+btn(real?'itinerary':'go:route',icon('map',17,'gold')+'Маршрут','pill glass mapPill')}</div>
   ${circle(real?'compare':'free',real?'repeat':'expand',real?'Повторить движение после замера':'Свободный обзор горы','simOpen glass')}
   ${btn('pathbook',icon('book',17,'gold')+'Альбом','pill glass walkLink')+btn(real?'free':'browse',real?icon('expand',15)+'Карта':icon('trail',16)+'Сцены','pill glass dailyLink')}
   <div id="arrivalNote" hidden aria-live="polite"></div><div class="lensLabel" hidden></div></div>
   <div class="homefoot">
   <div class="people">${d.owners.map(a=>{
-    const i=a.id,n=a.next,v=a.last.g-a.prev.g
-    const days=Math.floor((a.last.ms+25200000)/86400000)-Math.floor((a.prev.ms+25200000)/86400000)
+    const i=a.id,n=a.next
     return `<div class="stat player${i}">
     <svg class="silk" viewBox="0 0 200 140" aria-hidden="true"><path d="M-15 148C60 66 122 131 212 15"/><path d="M-12 157C68 69 118 140 212 23"/><path d="M-10 166C72 73 123 143 210 33"/></svg>
     ${btn(real?'track:'+i:'person:'+i,`<span class="line identity"><b class="row"><span>${a.name}</span>${more}</b><b class="color">${a.last.p}%</b></span>
-    <span class="line reading"><span class="weight"><span class="num${fmt(a.last.g).length>5?' wideNum':''}">${fmt(a.last.g)}</span> <small>кг</small></span><span class="change"><b>${v===0?'—':(v<0?'−':'+')+fmt(Math.abs(v))}</b><small>${days===1?'за сутки':days>1?'за '+days+' дн.':a.prev===a.last?'старт':'за замер'}</small></span></span>`,'readingButton')}
-    <span class="scale">${bar(a.last.p)}${n?'<i style="left:'+n.p+'%"></i>':''}</span>
-    ${btn(n?'stamp:'+n.index:'pathbook',n?`<span>${n.name}</span><b>Ещё ${left(a.need(n.p))} ${icon('more',13)}</b>`:'<b class="good">Вершина взята</b>','nextWalk')}
+      <span class="scale" aria-hidden="true">${bar(a.last.p)}${n?'<i style="left:'+n.p+'%"></i>':''}</span>`,'walker',real?'aria-label="Показать на карте · '+a.name+' · '+a.last.p+'%"':'')}
+    ${btn(n?'stamp:'+n.index:'pathbook',n?`<span>${n.name}</span><b>До точки ${left(a.need(n.p))} ${icon('more',13)}</b>`:'<b class="good">Вершина взята '+more+'</b>','nextWalk')}
     </div>`
   }).join('')}</div>
   </div></div>`
