@@ -6,8 +6,8 @@
   <title>Weight Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="./vershina20/kemerovo.js?v=22"></script>
-  <script defer src="./camp/history.js?v=1"></script>
-  <script defer src="./camp/home.js?v=2"></script>
+  <script defer src="./camp/history.js?v=3"></script>
+  <script defer src="./camp/home.js?v=4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Golos+Text:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
@@ -951,7 +951,7 @@
     #errorText { font-size: 15px; line-height: 1.4; }
     #retryBtn { margin-top: 12px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; padding: 9px 16px; border-radius: 7px; }
   </style>
-  <link rel="stylesheet" href="./camp/home.css?v=2">
+  <link rel="stylesheet" href="./camp/home.css?v=4">
 </head>
 <body>
 
@@ -995,26 +995,24 @@
           <div id="cpPrecip" aria-hidden="true"></div>
           <button id="mtBtn" type="button" onclick="openMountain()" aria-controls="mtView">На гору <i data-ci="upRight"></i></button>
         </div>
-        <button id="campStatus" type="button" aria-label="Общая серия и постройки">
-          <i id="campIcon"></i><span><b id="campNext"></b><small id="campHint"></small></span><strong id="campTotal"></strong>
-          <span id="campTicks" aria-hidden="true"></span>
+        <button id="campStatus" type="button" aria-controls="sheet" aria-haspopup="dialog">
+          <i id="campIcon" data-ci="pair"></i><span><b>Общая серия</b><small id="campHint"></small></span>
+          <strong id="campTotal"></strong><i data-ci="more"></i>
         </button>
       </section>
       <section id="diaryBar">
         <button id="homeBack" aria-label="Назад"><i data-ci="left"></i></button>
         <h1 id="cpTitle">Дневник</h1>
         <button id="storyRing" class="hidden" onclick="openStory()" aria-label="Итоги месяца"><span id="storyRingTxt"></span></button>
+        <button type="button" id="cpTrend" role="switch" aria-checked="false" aria-controls="cpGraph" aria-label="Тренд по последним семи замерам">Тренд <i aria-hidden="true"></i></button>
         <button id="cpStory" onclick="openStory()">Итоги <i data-ci="more"></i></button>
       </section>
       <div id="cpBody">
         <nav id="userTabs" class="who hidden" aria-label="Чей дневник"></nav>
         <section id="campCard" aria-label="Последний замер">
           <button id="openPlot" type="button" aria-label="Открыть динамику веса">
-            <span><span id="currWeightLabel"></span>
-              <span class="cp-num"><b id="currWeight"></b> кг</span>
-              <span id="campDelta"></span>
-            </span>
-            <span class="cp-mini"><span id="sparkRange"></span><i data-ci="expand"></i><span id="campSpark"></span></span>
+            <span><span id="currWeightLabel"></span><span class="cp-num"><b id="currWeight"></b> кг</span></span>
+            <span id="campDelta"></span><i data-ci="more"></i>
           </button>
           <section id="campGoal" class="cp" data-tile="#9BE15D" aria-label="Путь к цели">
             <div class="cp-progress">
@@ -1030,47 +1028,59 @@
           </div>
           <div id="cpPeriods" role="group" aria-label="Период"></div>
           <div id="cpGraph" role="slider" aria-label="Выбрать замер" tabindex="0" aria-valuemin="1"></div>
-          <div class="cp-key"><span>Вес</span><span>Тренд</span><span id="cpAverage"></span></div>
-          <div id="cpRuler" class="cp" data-tile="#9BE15D">
-            <div><b id="remaining"></b><b id="plotPercent"></b></div>
-            <div class="cp-rule"><i></i></div>
-            <div><span id="plotStart"></span><span id="plotGoal"></span></div>
-            <small id="plotEta"></small>
-          </div>
+          <button type="button" id="cpReadings" aria-controls="sheet">
+            <span id="cpCoverage"></span><span id="cpAverage"></span>
+          </button>
+          <button type="button" id="cpRuler" class="cp" data-tile="#9BE15D" aria-controls="sheet">
+            <span><b id="remaining"></b><strong id="plotPercent"></strong></span>
+            <span class="cp-progress-track" aria-hidden="true"><i></i></span>
+            <i data-ci="more"></i>
+          </button>
         </section>
         <section id="cpStats" aria-label="Личная статистика">
           <button type="button" class="cp" data-tile="#6FB7FF" onclick="explainStat('wo')">
             <span>Тренировки<b><span id="woWeek"></span><small> из 3 за неделю</small></b></span><i data-ci="bar"></i>
           </button>
           <button type="button" class="cp" data-tile="#FF9A3D" onclick="explainStat('streak')">
-            <span>Серия замеров<b><span id="streakN"></span><small id="streakUnit"></small></b></span><i data-ci="flame"></i>
+            <span>Личная серия<b><span id="streakN"></span><small id="streakUnit"></small></b></span><i data-ci="flame"></i>
           </button>
         </section>
         <button id="campAwards" class="cp hidden" type="button" data-tile="#B48CFF">
           <span><b>Достижения</b><small id="achNextLine"></small></span>
           <strong id="achCount"></strong><i data-ci="more"></i>
         </button>
-        <section id="cpMonth" aria-label="Календарь замеров">
-          <div class="cp-month-head"><h2 id="monthName"></h2><button id="monthNow">Сегодня</button>
-            <button id="monthPrev" aria-label="Предыдущий месяц"><i data-ci="left"></i></button>
-            <button id="monthNext" aria-label="Следующий месяц"><i data-ci="more"></i></button>
+        <section id="cpMonth" aria-label="Дневник" data-mode="feed">
+          <div class="journal-switch" role="group" aria-label="Вид дневника">
+            <button type="button" id="showFeed" aria-pressed="true" aria-controls="weekFeed"><i data-ci="list"></i>Лента</button>
+            <button type="button" id="showMonth" aria-pressed="false" aria-controls="calendarPane"><i data-ci="calendar"></i>Календарь</button>
+            <button type="button" id="monthNow">Сегодня</button>
           </div>
-          <div class="cp-week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
-          <div id="monthGrid"></div>
-          <div class="cp-desc"><span id="workoutKey"></span><span id="monthCount"></span></div>
-          <button id="dateSummary" type="button">
-            <span><span id="forDay"></span><b id="dayValue"></b><span id="dayChange"></span></span>
-            <span><span id="dayPeriod"></span><span id="daySpark"></span><b id="dayTotal"></b></span>
-          </button>
-          <div id="dayWorkouts" aria-live="polite"></div>
+          <div class="cp-month-head"><h2 id="monthName" aria-live="polite"></h2>
+            <button id="monthPrev" aria-label="Предыдущая неделя"><i data-ci="left"></i></button>
+            <button id="monthNext" aria-label="Следующая неделя"><i data-ci="more"></i></button>
+          </div>
+          <section id="weekFeed" aria-label="Записи за семь дней">
+            <div id="feedRows"></div>
+            <div id="feedNote"></div>
+          </section>
+          <div id="calendarPane" class="hidden">
+            <div class="cp-week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+            <div id="monthGrid"></div>
+            <div class="cp-desc"><span id="workoutKey"></span><span id="monthCount"></span></div>
+            <button id="dateSummary" type="button">
+              <span><span id="forDay"></span><b id="dayValue"></b><span id="dayChange"></span></span>
+              <span class="date-link">На графике <i data-ci="more"></i></span>
+            </button>
+            <div id="dayWorkouts" aria-live="polite"></div>
+          </div>
         </section>
       </div>
       <nav id="cpNav" aria-label="Разделы">
         <button data-go="camp"><i data-ci="mount"></i>Лагерь</button>
         <button data-go="diary"><i data-ci="calendar"></i>Дневник</button>
         <button data-go="plot"><i data-ci="stats"></i>График</button>
-        <button id="recBtn" onclick="openRecords()"><i data-ci="timer"></i>Рекорды</button>
-        <button id="achRow" onclick="openAchScreen()"><i data-ci="trophy"></i>Награды</button>
+        <button id="recBtn" data-go="records"><i data-ci="timer"></i>Рекорды</button>
+        <button id="achRow" data-go="awards"><i data-ci="trophy"></i>Награды</button>
       </nav>
     </div>
   </main>
@@ -1100,8 +1110,7 @@
   <!-- Рекорды: лучшие результаты по каждому виду спорта, только свои -->
   <div id="recScreen" class="screen" role="dialog" aria-label="Рекорды">
     <div class="screen-inner">
-      <button class="back-btn" onclick="navBack()">‹ Назад</button>
-      <div class="screen-top"><h2>Рекорды</h2><span id="recWho"></span></div>
+      <div class="screen-top"><button class="cp-back" type="button" aria-label="Назад" onclick="navBack()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Рекорды</h2><span id="recWho"></span></div>
       <div id="recList"></div>
       <p class="rec-note">Если на скрине часов была таблица отрезков по километрам, время на дистанции — лучшие километры подряд. Иначе — по среднему темпу тренировки, которая была не короче этой дистанции. Нажми на результат, чтобы увидеть, из какой он тренировки.</p>
     </div>
@@ -1110,8 +1119,7 @@
   <!-- Экран всех медалей -->
   <div id="achScreen" class="screen" role="dialog" aria-label="Достижения">
     <div class="screen-inner">
-      <button class="back-btn" onclick="navBack()">‹ Назад</button>
-      <div class="screen-top"><h2>Достижения</h2><span id="achScreenCount"></span></div>
+      <div class="screen-top"><button class="cp-back" type="button" aria-label="Назад" onclick="navBack()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Награды</h2><span id="achScreenCount"></span></div>
       <div id="achSections"></div>
     </div>
   </div>
@@ -2189,8 +2197,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       const slope = (n * sxy - sx * sy) / den;
       const left = current - target;
       if (Math.abs(slope) < 0.005) return "вес стабилен";
-      if (left > 0 && slope >= 0) return "нужен дефицит калорий";
-      if (left < 0 && slope <= 0) return "нужен профицит калорий";
+      if (left * slope >= 0) return "пока нет движения к цели";
       const days = Math.abs(left / slope);
       if (!isFinite(days)) return "недоступно";
       return new Date(Date.now() + days * DAY).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -3895,6 +3902,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       if (achBuiltFor !== u) buildAchScreen(u);
       $('achScreen').scrollTop = 0;
       $('achScreen').classList.add('open');
+      Camp.syncNav();
       navPush(closeAchScreen);
       tiltStart();
       const sc = $('achScreen');
@@ -4235,6 +4243,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       liveTilesOff();
       if ($('achShots')) $('achShots').innerHTML = '';
       $('achScreen').classList.remove('open');
+      Camp.syncNav();
       setTimeout(achFree, 450);   // после того как экран уехал
       navForget(closeAchScreen);
       tiltStop();
@@ -6951,7 +6960,13 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       let y0 = null, dy = 0;
       document.addEventListener('DOMContentLoaded', () => {
         const sh = $('sheet');
-        sh.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive: true });
+        sh.addEventListener('touchstart', e => {
+          const list = $('sList');
+          dy = 0;
+          if (list.contains(e.target) && list.scrollHeight > list.clientHeight) { y0 = null; return; }
+          y0 = e.touches[0].clientY;
+          sh.style.transition = 'none';
+        }, { passive: true });
         sh.addEventListener('touchmove', e => {
           if (y0 === null) return;
           dy = Math.max(0, e.touches[0].clientY - y0);
@@ -6973,7 +6988,6 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`; };
     // плавание — всегда в метрах (500, 1 000, 1 500, 2 000 м), остальное — км (меньше 1 км — метры)
     const recKm = (km, sport) => /^плав/i.test(String(sport || '')) || (km && km < 1) ? Math.round(km * 1000).toLocaleString('ru-RU') + ' м' : stKm(km) + ' км';
-    function renderRecBtn(u) { $('recBtn').classList.toggle('hidden', !(u && u.records && u.records.length)); }
     // свежий рекорд — поставлен за последние 7 дней (Вадим, 14.11: «если рекорд обновлён — звёздочку»)
     const REC_STAR = '<i class="rec-star" aria-label="новый рекорд"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg></i>';
     const recNew = d => { const [y, m, dd] = String(d).split('-').map(Number); if (!y || !m || !dd) return false;
@@ -7024,6 +7038,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       };
       $('recScreen').scrollTop = 0;
       $('recScreen').classList.add('open');
+      Camp.syncNav();
       navPush(closeRecords);
     }
     // сцена свежего рекорда: нажал на плитку со звёздочкой (Вадим, 14.11)
@@ -7049,6 +7064,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
     function closeRecords() {
       closeRecFlash();
       $('recScreen').classList.remove('open');
+      Camp.syncNav();
       navForget(closeRecords);
     }
 

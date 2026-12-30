@@ -67,3 +67,68 @@ test('story weeks crossing a month are requested only after their Sunday',()=>{
   const reports=[null,{weeks:[{from:'2026-12-28',days:[null,null,{workouts}]}]}];
   assert.deepEqual(H.workouts(reports).get(today),workouts);
 });
+test('a calendar gap never contributes a synthetic observation to the mean',()=>{
+  const points=[0,1,2,3,4,6,7,11,12].map((n,i)=>entry(today-12+n,70+i));
+  const rows=H.daily(points,today);
+  assert.deepEqual(H.coverage(rows),{gaps:[
+    {from:today-7,to:today-7},{from:today-4,to:today-2}
+  ],missing:4,average:74});
+  assert.equal(rows.at(-1).trend,75);
+  assert.deepEqual(rows.map(r=>r.gap),[0,1,1,1,1,2,1,4,1]);
+  assert.equal(H.coverage(H.period(rows,7)).missing,3);
+  assert.equal(H.coverage([{d:0,weight:74},{d:1,weight:74.01}]).average,74.01);
+});
+test('chart positions use elapsed days, and interaction selects only recorded dates',()=>{
+  const rows=[{d:2},{d:3},{d:7},{d:8}];
+  const {x,nearest}=H.timeScale(rows,10,310);
+  assert.deepEqual(rows.map(x),[10,60,260,310]);
+  assert.deepEqual([-20,10,156,160,161,311,750].map(nearest),[0,0,1,1,2,3,3]);
+  const resized=H.timeScale(rows,10,250);
+  assert.equal(resized.x(rows[2]),210);
+  assert.equal(resized.nearest(209),2);
+});
+test('one observation is centered and no data is not a zero-weight sample',()=>{
+  const row={d:today,weight:69.95};
+  const {x,nearest}=H.timeScale([row],10,300);
+  assert.equal(x(row),155);
+  assert.equal(nearest(300),0);
+  assert.deepEqual(H.coverage([row]),{missing:0,gaps:[],average:69.95});
+  assert.deepEqual(H.coverage([]),{missing:0,gaps:[],average:null});
+});
+test('feed groups empty dates without inventing weigh-ins or losing other activity',()=>{
+  const workouts=[{sport:'бег',min:36}];
+  const events=H.activity([null,{weeks:[{from:'2026-12-21',days:[null,null,null,
+    {workouts}, {sleepMin:425}, {sleepMin:null,workouts:[]}, {sleepMin:0}]}]}]);
+  const rows=H.daily([entry(today-9,82),entry(today-4,81)],today);
+  const items=H.journal(rows,events,today);
+  assert.equal(items.length,4);
+  assert.deepEqual(items[0],{empty:true,from:today-3,to:today});
+  assert.equal(items[1].row.gap,5);
+  assert.equal(items[1].row.delta,-1);
+  assert.equal(items[2].sleep,425);
+  assert.equal(items[2].row,undefined);
+  assert.deepEqual(items[3].workouts,workouts);
+  assert.equal(items[3].row,undefined);
+  assert.deepEqual(H.journal([],new Map(),today),[{empty:true,from:today-6,to:today}]);
+});
+test('a report is available after its closing Sunday, even over New Year',()=>{
+  const jan=H.first('2027-01');
+  assert.deepEqual(H.reportMonths(jan-4,jan+2,jan+2),[]);
+  assert.deepEqual(H.reportMonths(jan-4,jan+2,jan+3),['2027-01']);
+  assert.deepEqual(H.reportMonths(jan-5,jan+1,jan+3),['2026-12','2027-01']);
+  const activities=H.activity([{weeks:[{from:'2026-12-28',days:[{date:'2027-01-03',sleepMin:'414'}]}]}]);
+  assert.equal(activities.get(jan+2).sleep,414);
+});
+test('today and last week stay separate and the latest actual measurement wins',()=>{
+  const rows=H.daily([...days(14).map(({d})=>entry(d)),entry(today,82)],today);
+  const now=H.journal(rows,new Map(),today), prev=H.journal(rows,new Map(),today-7);
+  assert.equal(now.length,7);
+  assert.equal(now[0].row.weight,82);
+  assert.equal(now.at(-1).d,prev[0].d+1);
+  assert.equal(prev.at(-1).d,today-13);
+});
+test('a completed camp does not imply a current joint streak',()=>{
+  const past=days(35,today-5);
+  const status=H.shared([past,days(41)],today);
+  assert.deepEqual([status.level,status.best,status.current,status.bothToday],[4,35,0,false]);
+});

@@ -74,23 +74,73 @@ const CampHistory = (() => {
   function period(rows, n, end = rows.at(-1)?.d) {
     return rows.filter(r => r.d <= end && (!n || r.d > end - n));
   }
-  // Story weeks belong to the month that contains their Sunday.
-  function workoutMonths(ym, today) {
-    const days = weeks(ym);
-    const sundays = days.filter((d,i) => i % 7 === 6 && d < today);
-    return [...new Set(sundays.map(month))];
+  // Only measure holes between observations. Never insert rows for those days.
+  function coverage(set) {
+    const gaps=[];
+    let missing=0, grams=0;
+    set.forEach((r,i)=>{
+      grams+=Math.round(r.weight*1000);
+      if(i && r.d-set[i-1].d>1){
+        gaps.push({from:set[i-1].d+1,to:r.d-1});
+        missing+=r.d-set[i-1].d-1;
+      }
+    });
+    return {gaps,missing,average:set.length ? Math.round(grams/(10*set.length))/100 : null};
   }
-  function workouts(reports) {
-    const map = new Map();
-    for (const report of reports) for (const w of report?.weeks || []) {
-      const start = Date.parse(w.from + 'T00:00:00Z') / MS;
-      if (!Number.isInteger(start)) continue;
-      (w.days || []).forEach((item, i) => {
-        if (item?.workouts?.length) map.set(start+i, item.workouts);
+  function timeScale(set,left,right) {
+    const start=set[0].d, span=set.at(-1).d-start;
+    const x=r=>span ? +(left+(r.d-start)*(right-left)/span).toFixed(2) : (left+right)/2;
+    const nearest=pos=>{
+      let lo=0,hi=set.length-1;
+      while(lo<hi){
+        const mid=(lo+hi)>>1;
+        if(x(set[mid])<pos) lo=mid+1; else hi=mid;
+      }
+      return lo && pos-x(set[lo-1])<=x(set[lo])-pos ? lo-1 : lo;
+    };
+    return {x,nearest};
+  }
+  // Weekly activity reports are keyed by the month of the closing Sunday.
+  function reportMonths(start,end,today) {
+    const sunday=start+(7-new Date(start*MS).getUTCDay())%7;
+    const keys=new Set();
+    for(let d=sunday;d<today && d-6<=end;d+=7)keys.add(month(d));
+    return [...keys];
+  }
+  function activity(reports) {
+    const map=new Map();
+    for(const report of reports)for(const w of report?.weeks||[]){
+      const start=Date.parse(w.from+'T00:00:00Z')/MS;
+      if(!Number.isInteger(start)||!Array.isArray(w.days))continue;
+      w.days.slice(0,7).forEach((item,i)=>{
+        if(!item)return;
+        const d=item.date ? Date.parse(item.date+'T00:00:00Z')/MS : start+i;
+        const date=Number.isInteger(d)&&d>=start&&d<=start+6 ? d : start+i;
+        const sleep=Number(item.sleepMin);
+        map.set(date,{sleep:Number.isFinite(sleep)&&sleep>0?Math.round(sleep):null,
+          workouts:Array.isArray(item.workouts)?item.workouts.filter(Boolean):[]});
       });
     }
     return map;
   }
-  return {MS, day, iso, month, first, shift, weeks, daily, streak, levels, shared, progress, period, workoutMonths, workouts, round};
+  function journal(rows,events,end) {
+    const byDay=new Map(period(rows,7,end).map(r=>[r.d,r])), list=[];
+    for(let d=end;d>end-7;--d) {
+      const row=byDay.get(d), info=events.get(d);
+      if(!row&&!info?.sleep&&!info?.workouts.length){
+        const prev=list.at(-1);
+        if(prev?.empty)prev.from=d;
+        else list.push({empty:true,from:d,to:d});
+      }else list.push({d,row,sleep:info?.sleep,workouts:info?.workouts||[]});
+    }
+    return list;
+  }
+  function workoutMonths(ym,today) {
+    return reportMonths(first(ym),first(shift(ym,1))-1,today);
+  }
+  function workouts(reports) {
+    return new Map([...activity(reports)].filter(([,v])=>v.workouts.length).map(([d,v])=>[d,v.workouts]));
+  }
+  return {MS, day, iso, month, first, shift, weeks, daily, streak, levels, shared, progress, period, coverage, timeScale, workoutMonths, workouts, reportMonths, activity, journal, round};
 })();
 if (typeof module !== 'undefined') module.exports = CampHistory;

@@ -4,21 +4,22 @@
 @font-face{font-family:CampTitle;font-weight:700;src:url(../vershina20/Manrope_700Bold.woff) format('woff');font-display:swap}
 body>main{padding:0;max-width:480px;height:auto;min-height:var(--tg-viewport-stable-height,100dvh)}
 #errorBox{margin-inline:20px}
-#dashboard{
+:root{--cp-nav-height:72px}
+#dashboard,#recScreen,#achScreen{
   --cp-bg:#101f30;--cp-panel:#1c3045;--cp-tabs:#102134;--cp-btn:#344a61;
   --cp-fg:#f3f6fb;--cp-soft:#b0c1d1;--cp-rule:#354b61;--cp-gold:#ffcf80;
   --cp-teal:#84e4d7;--cp-blue:#99c7fc;--cp-leaf:#cbfc66;--cp-up:#ffae98;
   --cp-pad:clamp(12px,4.2vw,20px);--cp-gap:clamp(10px,1.9dvh,17px);
   --cp-heading:CampTitle,var(--display);--cp-number:CampNumbers,CampInter,sans-serif;
   --cp-safe:env(safe-area-inset-bottom,0px);
+}
+#dashboard{
   font:400 14px/1.35 CampInter,var(--text);
-  background:var(--cp-bg);color:var(--cp-fg);padding:0 var(--cp-pad) calc(72px + var(--cp-safe));min-height:var(--tg-viewport-stable-height,100dvh);
+  background:var(--cp-bg);color:var(--cp-fg);padding:0 var(--cp-pad) calc(var(--cp-nav-height) + var(--cp-safe));min-height:var(--tg-viewport-stable-height,100dvh);
   display:flex;flex-direction:column;isolation:isolate;
 }
-#dashboard[data-pane=diary]{--cp-bg:#f8f6ee;--cp-panel:#fffef9;--cp-tabs:#e9e9de;--cp-fg:#152e26;--cp-btn:#fffef9;--cp-gold:#1c6955;--cp-soft:#586960;--cp-rule:#dbdfd4}
-#dashboard[data-pane=plot]{--cp-bg:#101314;--cp-tabs:#1e2425;--cp-panel:#1d2224;--cp-btn:#384142;--cp-gold:var(--cp-leaf);--cp-soft:#acb6b5;--cp-rule:#343d3d}
-html.light #dashboard:not([data-pane=diary]){
-  --cp-bg:#f0f3f4;--cp-panel:#fff;--cp-tabs:#e6edf2;--cp-btn:white;
+html.light #dashboard,html.light #recScreen,html.light #achScreen{
+  --cp-bg:#f0f3f4;--cp-panel:#fff;--cp-tabs:#e6edf2;--cp-btn:#d9ebe9;
   --cp-fg:#132a3c;--cp-soft:#53677a;--cp-rule:#d1dee4;--cp-gold:#965317;
   --cp-teal:#0a736b;--cp-blue:#1764ad;--cp-leaf:#327748;--cp-up:#a8422c
 }
@@ -70,34 +71,28 @@ html.light #dashboard:not([data-pane=diary]){
 #dashboard.covered #cpPrecip i,#dashboard.covered .cp-fire::after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#cpPrecip i,.cp-fire::after{animation:none}}
 #campStatus{border-radius:18px;padding:10px 13px}
-#campStatus{display:grid;grid-template-columns:38px 1fr auto;gap:8px 11px;width:100%;text-align:left;align-items:center;border:1px solid var(--cp-rule);background:linear-gradient(125deg,#ffffff0d,transparent),var(--cp-panel)}
+#campStatus{display:grid;grid-template-columns:38px 1fr auto 16px;gap:8px 11px;width:100%;text-align:left;align-items:center;border:1px solid var(--cp-rule);background:linear-gradient(125deg,#ffffff0d,transparent),var(--cp-panel)}
 #campIcon{background:#f1a04836;color:var(--cp-gold);border-radius:14px;width:38px;height:38px}
 #campStatus b{display:block;font:700 clamp(14px,3.75vw,17px)/1.25 var(--cp-heading)}
-#campStatus strong{color:var(--cp-gold);align-self:start;white-space:nowrap;font-size:14px}
+#campStatus strong{color:var(--cp-gold);align-self:center;white-space:nowrap;font-size:14px}
 #campStatus small{display:block;color:var(--cp-soft);font-size:clamp(11px,2.9vw,13px);padding-top:3px}
-#campTicks{grid-column:1/-1;display:flex;gap:0;margin-top:0}
-#campTicks i{flex:1;background:var(--cp-rule);height:6px;border-radius:9px}
-#campTicks i+i{margin-left:3px}
-#campTicks .lit{background:var(--cp-gold)}
+#campStatus>i:last-child{color:var(--cp-soft)}
+#dashboard #campStatus>i:last-child svg{width:17px}
 #cpBody{margin:var(--cp-gap) 0}
 #dashboard[data-pane=camp] #cpBody{margin:9px 0 11px}
-#dashboard[data-pane=camp] #userTabs{background:var(--cp-panel)}
-#dashboard[data-pane=camp] #userTabs .active{background:var(--cp-btn)}
-#dashboard #userTabs{display:flex;margin:0;gap:4px;padding:4px;background:var(--cp-tabs);border-radius:16px}
+#dashboard #userTabs{display:flex;margin:0;gap:4px;padding:4px;background:var(--cp-panel);border-radius:16px}
 #userTabs .who-name{transition:none;flex:1;min-width:0;max-width:none;padding:0 5px;height:36px;border-radius:12px;box-shadow:none;color:var(--cp-soft);font:700 14px/1 var(--cp-heading)}
 #userTabs .who-name::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--person);vertical-align:1px}
 #userTabs .who-name.active{color:var(--cp-fg);background:var(--cp-btn);box-shadow:0 2px 6px #0001}
-#openPlot{width:100%;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:7px;align-items:center;text-align:left;padding:10px 5px 11px;color:var(--cp-soft);font-size:13px}
+#openPlot{width:100%;display:grid;grid-template-columns:1fr auto 18px;gap:6px;align-items:center;text-align:left;padding:10px 5px 11px;color:var(--cp-soft);font-size:13px}
 #openPlot>span{display:block;min-width:0}
 .cp-num{display:block;color:var(--cp-soft);line-height:1;font-weight:700}
 #currWeight,#plotValue,#dayValue{font:700 clamp(42px,14vw,62px)/1.12 var(--cp-number);color:var(--cp-fg);letter-spacing:-.02em;display:inline-block}
 #currWeight.long{font-size:clamp(28px,9vw,40px)}
 #currWeight{margin:0 2px 3px 0}
-#campDelta{font-weight:700;color:var(--cp-teal);font-size:clamp(11px,2.95vw,13px)}
+#campDelta{font:700 clamp(12px,3.35vw,15px)/1.35 var(--cp-heading);color:var(--cp-teal);text-align:right;max-width:38vw}
+#openPlot>i{color:var(--cp-soft)}
 #dashboard .plus{color:var(--cp-up)}
-.cp-mini i{float:right}
-#campSpark,#daySpark{display:block;color:var(--cp-teal);margin-top:9px}
-#campSpark svg,#daySpark svg{display:block;width:100%}
 /* The coloured panels follow the selected profile, the shared camp stays above. */
 #dashboard [data-tile]{border-radius:18px;color:#121719;text-align:left}
 #dashboard [data-tile] .wc-silk{width:63%;opacity:.94}
@@ -111,7 +106,7 @@ html.light #dashboard:not([data-pane=diary]){
 #ticks i{background:#121719}
 #cpStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 #dashboard[data-pane=camp] #cpStats{margin-top:9px}
-#dashboard[data-pane=diary] #cpStats,#dashboard:not([data-pane=camp]) #campAwards{display:none}
+#dashboard:not([data-pane=camp]) #cpStats,#dashboard:not([data-pane=camp]) #campAwards{display:none}
 #cpStats button{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;font:700 13px/1.3 var(--cp-heading)}
 #cpStats b{display:block;font:700 28px/1.05 var(--cp-number);margin-top:2px}
 #cpStats small{font:700 12px/1.2 var(--cp-heading);opacity:.75}
@@ -123,10 +118,6 @@ html.light #dashboard:not([data-pane=diary]){
 #achCount{font:700 22px/1 var(--cp-number);margin:0 11px}
 #campAwards i{border-radius:50%;width:32px;height:32px;background:#151823;color:#e3cfff}
 #dashboard #campAwards i svg{width:18px;height:18px}
-#dashboard[data-pane=camp] #recBtn i{color:#ffcb49}
-#dashboard[data-pane=camp] #achRow i{color:#bf9fff}
-html.light #dashboard[data-pane=camp] #recBtn i{color:#966005}
-html.light #dashboard[data-pane=camp] #achRow i{color:#6b3bb0}
 @media(max-width:365px){
   #cpStats button{padding:9px 10px;font-size:12px}
   #cpStats small{font-size:11px}
@@ -134,43 +125,147 @@ html.light #dashboard[data-pane=camp] #achRow i{color:#6b3bb0}
   #cpStats b{font-size:25px}
 }
 
-#cpNav{display:flex;position:fixed;bottom:0;z-index:4;left:0;right:0;max-width:480px;margin:auto;padding:7px var(--cp-pad) calc(10px + var(--cp-safe));border-top:1px solid var(--cp-rule);background:var(--cp-bg);box-shadow:0 12px 0 10px var(--cp-bg)}
+#cpNav{display:flex;position:fixed;height:calc(var(--cp-nav-height) + var(--cp-safe));bottom:0;z-index:4;left:0;right:0;max-width:480px;margin:auto;padding:7px var(--cp-pad) calc(10px + var(--cp-safe));border-top:1px solid var(--cp-rule);background:var(--cp-bg);box-shadow:0 12px 0 10px var(--cp-bg)}
 #dashboard #cpNav button{transition:none;position:relative;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:4px;color:var(--cp-soft);background:transparent;font:700 clamp(10px,2.6vw,12px)/1.4 var(--cp-heading);height:54px;padding:0}
-#dashboard #cpNav button[aria-current]{color:var(--cp-gold)}
+#dashboard #cpNav button[aria-current]{color:var(--cp-teal)}
+#dashboard #cpNav i{color:inherit}
 #cpNav button[aria-current]::before{content:'';position:absolute;top:-8px;width:41%;height:2px;border-radius:1px;background:currentColor}
+/* The same bottom bar stays reachable beneath both lists. Detail views still cover it. */
+#recScreen,#achScreen{font:400 14px/1.35 CampInter,var(--text);--display:CampTitle,sans-serif;--text:CampInter,sans-serif;--num:CampNumbers,CampInter,sans-serif;transition:none;bottom:calc(var(--cp-nav-height) + var(--cp-safe));background:var(--cp-bg);color:var(--cp-fg);--muted:var(--cp-soft);overscroll-behavior:contain}
+#recScreen .screen-inner,#achScreen .screen-inner{max-width:480px;padding:15px var(--cp-pad) 22px}
+#recScreen .screen-top,#achScreen .screen-top{align-items:center}
+#recScreen h2,#achScreen h2{background:none;-webkit-text-fill-color:currentColor;margin:0 10px;flex:1;font:700 24px/1.24 var(--cp-heading);letter-spacing:-.03em}
+.cp-back{height:41px;width:41px;border-radius:14px;display:grid;place-items:center;background:var(--cp-panel);border:1px solid var(--cp-rule)}
+.cp-back svg{width:21px;height:21px}
+@media(max-height:785px){
+  #recScreen .screen-inner,#achScreen .screen-inner{padding-top:10px}
+}
 #diaryBar{padding-top:15px}
 #diaryBar h1{flex:1;font-size:24px;margin-left:10px}
 #dashboard #homeBack,#monthPrev,#monthNext,#cpStory,#monthNow{background:var(--cp-panel);border:1px solid var(--cp-rule);border-radius:14px;height:41px;padding:0 9px}
 #diaryBar #storyRing{position:relative;inset:auto;display:none}
 #cpStory{display:flex;align-items:center;gap:3px;border-radius:22px;font:700 14px/1 var(--cp-heading)}
 #diaryBar:has(#storyRing:not(.seen)) #cpStory::before{content:'';background:var(--cp-gold);width:7px;height:7px;border-radius:50%;margin-inline:4px}
-.cp-headline,.cp-month-head,.cp-key,#cpRuler>div,.cp-desc{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.cp-headline,.cp-month-head,.cp-desc{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .cp-headline{padding:clamp(12px,1.9dvh,22px) 0;color:var(--cp-soft);font-size:13px}
-#plotValue{display:block;font-size:clamp(45px,15vw,72px);line-height:1.24}
+#plotValue{display:block;font-size:clamp(45px,15vw,68px);line-height:1.16}
 #plotValue.long{font-size:clamp(29px,10vw,48px)}
 .cp-headline>div+div{display:grid;justify-items:end;gap:10px;font-size:clamp(11px,3.05vw,14px);text-align:right}
-#plotDiff{padding:9px 10px;background:#89b45426;border-radius:21px;color:var(--cp-leaf)}
+#plotDiff{padding:8px 11px;background:#89b45422;border-radius:21px;color:var(--cp-leaf)}
+#plotDiff.plus{background:#ff936c16}
 #plotSpan{font-size:1em}
-#cpPeriods{display:flex;padding:4px 2px;gap:1px;background:var(--cp-tabs);border-radius:14px}
+#plotSpan:empty{display:none}
+#cpPeriods{display:flex;padding:4px 2px;gap:1px;background:var(--cp-panel);border-radius:14px}
 #cpPeriods button{flex:1;min-width:0;font:700 clamp(10px,2.9vw,13px)/1.2 var(--cp-heading);white-space:nowrap;color:var(--cp-soft);height:36px;border-radius:12px}
 #cpPeriods button[aria-pressed=true]{color:var(--cp-bg);background:var(--cp-leaf)}
-#cpGraph{margin:14px 0 7px;touch-action:pan-y;color:var(--cp-leaf)}
-#cpGraph svg{display:block;width:100%;overflow:visible}
+#dashboard:not([data-pane=diary]) #cpStory,#dashboard:not([data-pane=plot]) #cpTrend{display:none}
+#cpTrend{display:flex;align-items:center;min-height:44px;font:700 13px/1 var(--cp-heading);color:var(--cp-soft)}
+#cpTrend i{margin-left:8px;position:relative;width:36px;height:22px;border-radius:12px;background:var(--cp-btn);border:1px solid var(--cp-rule)}
+#cpTrend i::before{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--cp-fg)}
+#cpTrend[aria-checked=true]{color:var(--cp-blue)}
+#cpTrend[aria-checked=true] i{background:var(--cp-blue);border-color:transparent}
+#cpTrend[aria-checked=true] i::before{left:16px;background:var(--cp-bg)}
+#cpTrend:disabled{opacity:.55}
+#cpPlot{display:flex;flex-direction:column;flex:1 0 auto}
+#cpPlot>*{flex-shrink:0}
+/* The SVG uses the plot's actual CSS dimensions, independent of the screen aspect ratio. */
+#cpGraph{position:relative;flex:1 0 165px;min-height:165px;margin:clamp(12px,2.1dvh,21px) 0 0;touch-action:pan-y;color:var(--cp-leaf);user-select:none;-webkit-user-select:none}
+#cpGraph svg{position:absolute;top:0;left:0;display:block;width:100%;height:100%}
 #cpGraph text{font:12px CampInter,var(--text);fill:var(--cp-soft)}
 .cp-grid{stroke:var(--cp-rule);stroke-dasharray:3 4}
-.cp-key{font:700 clamp(11px,3.1vw,14px)/1.4 var(--cp-heading)}
-.cp-key>span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:100%;margin-right:7px;background:var(--cp-leaf)}
-.cp-key span:nth-child(2)::before{width:16px;height:2px;border-radius:0;background:linear-gradient(90deg,var(--cp-blue) 40%,transparent 40% 60%,var(--cp-blue) 60%);vertical-align:3px}
-.cp-key #cpAverage::before{display:none}
-#cpRuler{margin:clamp(11px,1.95dvh,19px) 0;padding:14px;border-radius:20px}
-#cpRuler>div:first-child{font:700 17px/1.25 var(--cp-heading)}
-#plotPercent{color:inherit}
-#cpRuler>div:nth-child(3),#plotEta{font-size:12px;color:#192419;font-weight:600}
-#plotEta:not(:empty){display:block;margin-top:9px}
-.cp-rule{height:20px;position:relative;margin:15px 0 10px;background:linear-gradient(to right,#121315 var(--pct),#1213153b var(--pct));-webkit-mask-image:repeating-linear-gradient(90deg,black 0 2px,transparent 2px 7px);mask-image:repeating-linear-gradient(90deg,black 0 2px,transparent 2px 7px)}
-#cpRuler>div:first-child{position:relative}
-#cpRuler>div:first-child::after{position:absolute;content:'';top:calc(100% + 9px);left:calc(var(--pct) - 2px);width:5px;height:32px;background:#121315;border-radius:9px;z-index:1}
-.cp-month-head{margin:17px 0 11px;gap:0}
+#cpReadings{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin:2px 0 10px;font:400 clamp(11px,3.15vw,14px)/1.4 CampInter,var(--text);color:var(--cp-soft)}
+#cpCoverage{display:flex;align-items:center}
+#cpCoverage::before{margin-right:7px;content:'';width:7px;height:7px;background:var(--cp-leaf);border-radius:50%}
+#cpCoverage.gaps::before{width:18px;height:0;border-top:2px dashed var(--cp-leaf);opacity:.8;background:none;border-radius:0}
+#cpAverage{font-weight:700;color:var(--cp-fg)}
+#cpRuler{display:grid;grid-template-columns:1fr 30px;align-items:center;gap:10px 18px;padding:14px 16px}
+#cpRuler>span:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 clamp(15px,4.4vw,18px)/1.25 var(--cp-heading)}
+#cpRuler .cp-progress-track{display:block;height:6px;border-radius:9px;background:#12131530;overflow:hidden}
+.cp-progress-track i{display:block;border-radius:9px;width:var(--pct);height:100%;background:#121719}
+#cpRuler>i{background:#121719;color:#bdea8e;border-radius:50%;width:30px;height:30px;grid-area:1/2/3/3}
+#dashboard #cpRuler>i svg{width:17px;height:17px}
+#cpRuler:disabled{display:flex}
+#cpRuler:disabled>i,#cpRuler:disabled .cp-progress-track{display:none}
+@media(max-height:680px){
+  #cpGraph{flex-basis:134px;min-height:134px;margin-top:8px}
+  #cpReadings{margin:0 0 4px}
+  #cpRuler{padding:10px 14px;row-gap:7px}
+}
+@media(max-width:350px){
+  #cpGraph text{font-size:11px}
+  #cpCoverage::before{margin-right:4px}
+  #cpRuler{column-gap:11px}
+  #cpTrend{font-size:12px}
+  #diaryBar h1{font-size:21px}
+}
+.journal-switch{display:flex;align-items:center;margin-top:8px;border-bottom:1px solid var(--cp-rule)}
+.journal-switch button{position:relative;display:flex;align-items:center;min-height:44px;color:var(--cp-soft);font:700 14px/1.2 var(--cp-heading)}
+.journal-switch #showMonth{margin-left:21px}
+#dashboard .journal-switch i svg{width:18px;height:18px;margin-right:6px}
+.journal-switch button[aria-pressed=true]{color:var(--cp-teal)}
+.journal-switch button[aria-pressed=true]::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;background:currentColor;border-radius:4px}
+#dashboard .journal-switch #monthNow{margin-left:auto;border:0;background:none;color:var(--cp-teal);padding:0 3px}
+#cpMonth[data-mode=feed] #monthName{font-size:clamp(18px,5.25vw,23px)}
+#weekFeed{touch-action:pan-y}
+.feed-entry,.feed-empty{position:relative;display:grid;align-items:center;width:100%;text-align:left}
+.feed-entry{grid-template-columns:44px minmax(0,1fr) auto 15px;column-gap:11px;min-height:clamp(54px,calc(7.85dvh - var(--cp-safe) / 7),76px);padding:6px;border-bottom:1px solid var(--cp-rule)}
+.feed-date{display:grid;place-items:center;align-content:center;border-radius:13px;background:var(--cp-panel);height:45px}
+.feed-date b{font:700 20px/1.1 var(--cp-heading)}
+.feed-date small{font-size:11px;color:var(--cp-soft)}
+.feed-name b{font:700 clamp(13px,3.55vw,16px)/1.2 var(--cp-heading);display:block}
+.feed-name small{display:flex;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--cp-soft)}
+.feed-name small span{display:flex;max-width:100%;align-items:center;overflow-wrap:anywhere;line-height:1.28;margin:4px 8px 0 0}
+.feed-name small svg{width:15px;height:15px;flex:none;margin-right:4px;color:#ffb373}
+.feed-name small .sleep svg{color:#c3a9ff}
+html.light .feed-name small svg{color:#97410a}
+html.light .feed-name small .sleep svg{color:#7648a6}
+.feed-mass{text-align:right}
+.feed-mass b{font:700 25px/1.05 var(--cp-number);white-space:nowrap;letter-spacing:-.02em}
+.feed-mass b em{font:700 12px/1 var(--cp-heading);letter-spacing:0}
+.feed-mass small{display:block;color:var(--cp-teal);font-size:12px;font-weight:700;margin-top:2px}
+.feed-mass small.up{color:var(--cp-up)}
+.feed-mass .feed-none{font:400 12px/1.2 CampInter,sans-serif;color:var(--cp-soft)}
+.feed-entry>svg,.feed-empty>svg{width:16px;height:16px;color:var(--cp-soft)}
+.feed-entry.recent{isolation:isolate;overflow:hidden;padding:11px 10px 11px 12px;min-height:72px;border:0;border-radius:18px;color:#102031;background:linear-gradient(120deg,#a8edea,#80e2d9 65%,#74d1cc)}
+.feed-entry.recent .feed-date{background:#10203119}
+.feed-entry.recent .feed-mass b{font-size:31px}
+.feed-entry.recent small,.feed-entry.recent small span svg,.feed-entry.recent>svg{color:#193849}
+.feed-entry.recent .wc-silk{position:absolute;height:100%;width:58%;right:-10px;top:0;z-index:-1;pointer-events:none}
+.feed-entry.recent .wc-silk path{fill:none;stroke:#fff;stroke-linecap:round}
+.feed-empty{grid-template-columns:minmax(0,1fr) auto 15px;column-gap:11px;min-height:48px;color:var(--cp-soft);padding:10px 7px;border-bottom:1px solid var(--cp-rule)}
+.feed-empty b{font:400 14px/1.35 CampInter,sans-serif}
+.feed-empty small{font-size:12px}
+.feed-empty:first-child{margin-bottom:8px;background:var(--cp-panel);border-radius:14px;padding:13px 10px 13px 16px;border:none}
+#feedRows>button:last-child{border-bottom:0}
+#feedNote:not(:empty){text-align:center;padding:6px 0 1px;color:var(--cp-soft);font-size:12px}
+#dateSummary .date-link{display:flex;align-items:center;font:700 13px/1.2 var(--cp-heading)}
+#dateSummary:disabled .date-link{display:none}
+#dashboard #dateSummary .date-link svg{width:17px}
+@media(max-width:365px){
+  .journal-switch #showMonth{margin-left:14px}
+  .journal-switch button{font-size:13px}
+  .feed-entry,.feed-entry.recent{column-gap:8px;grid-template-columns:38px minmax(0,1fr) auto 12px;padding:8px 5px}
+  .feed-entry.recent{padding:10px 7px}
+  .feed-mass b{font-size:22px}
+  .feed-entry.recent .feed-mass b{font-size:26px}
+  .feed-mass small,.feed-name small{font-size:11px}
+  .feed-date b{font-size:18px}
+  .feed-date{height:41px}
+}
+
+#sheet{font-family:CampInter,var(--text)}
+#sheet h3{font-family:CampTitle,var(--display)}
+#sheet dl{overflow-wrap:anywhere;max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#dashboard #lastWeekReading{color:var(--cp-teal);display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;margin-top:8px;gap:4px;font:700 14px/1.35 var(--cp-heading)}
+#lastWeekReading svg{width:17px}
+@media(max-height:755px){
+  .feed-entry{padding-block:5px;min-height:clamp(53px,7.35dvh,55px)}
+  .feed-entry.recent{min-height:64px;padding-block:8px}
+  .feed-date{height:39px}
+  .journal-switch{margin-top:3px}
+  #cpMonth .cp-month-head{margin:8px 0}
+}
+.cp-month-head{margin:12px 0 11px;gap:0}
 #dashboard #monthName{flex:1;font-size:clamp(19px,5.6vw,27px);line-height:1.15}
 #monthName span{font:400 .72em CampInter,sans-serif;color:var(--cp-soft)}
 #monthNow{font-size:12px;font-weight:700}
@@ -181,30 +276,29 @@ html.light #dashboard[data-pane=camp] #achRow i{color:#6b3bb0}
 #monthGrid{touch-action:pan-y}
 #monthGrid button{min-width:0;height:clamp(43px,calc(34dvh / var(--weeks)),64px);border-top:1px solid var(--cp-rule);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;font:700 15px/1.16 var(--cp-heading)}
 #monthGrid small{font:400 clamp(10px,2.9vw,13px)/1.3 CampInter,var(--text);color:var(--cp-soft)}
-#monthGrid button:disabled{color:#a1aba4}
+#monthGrid button:disabled{opacity:.42}
 #monthGrid b{position:relative}
-#monthGrid button[aria-pressed=true]{background:#176552;color:white;border-radius:15px;border-color:transparent}
-#monthGrid button[aria-pressed=true] small{color:white}
-#monthGrid .cp-today:not([aria-pressed=true]) b{color:#116e52;text-decoration:underline;text-underline-offset:2px}
+#monthGrid button[aria-pressed=true]{background:var(--cp-teal);color:var(--cp-bg);border-radius:15px;border-color:transparent}
+#monthGrid button[aria-pressed=true] small{color:inherit}
+#monthGrid .cp-today:not([aria-pressed=true]) b{color:var(--cp-teal);text-decoration:underline;text-underline-offset:2px}
 .cp-trained b::after,#workoutKey.mark::before{content:'';width:5px;height:5px;background:#df712f;border-radius:50%;position:absolute;top:2px;right:-7px}
-#monthGrid button[aria-pressed=true] b::after{background:#ccffbe}
+#monthGrid button[aria-pressed=true] b::after{background:var(--cp-bg)}
 .cp-desc{color:var(--cp-soft);font-size:clamp(10px,2.8vw,13px);margin:12px 2px 17px}
 #workoutKey.mark::before{display:inline-block;position:static;width:7px;height:7px;margin-right:5px}
-#dateSummary{display:grid;grid-template-columns:1.15fr 1fr;width:100%;gap:8px;align-items:center;border-radius:22px;padding:clamp(12px,4vw,20px);color:#e2f2eb;text-align:left;font-size:clamp(12px,3vw,14px);background:linear-gradient(135deg,#0d3d34,#286e59)}
+#dateSummary{display:grid;grid-template-columns:1fr auto;width:100%;gap:8px;align-items:center;border-radius:22px;padding:12px 16px;color:#e2f2eb;text-align:left;font-size:clamp(12px,3vw,14px);background:linear-gradient(135deg,#0d3d34,#286e59)}
 #dateSummary>span+span{text-align:right}
-#dayValue{display:block;font-size:clamp(32px,10.5vw,51px);color:white;margin:7px 0}
+#dayValue{display:block;font-size:clamp(29px,9vw,42px);color:white;margin:4px 0}
 #dateSummary:disabled #dayValue{font:700 17px/1.6 var(--cp-heading)}
-#dayChange,#daySpark{color:#cefa9c;font-weight:700}
-#daySpark{margin:6px 0}
-#dayWorkouts>div{display:flex;align-items:center;margin-top:12px;padding:15px;border:1px solid var(--cp-rule);background:var(--cp-panel);border-radius:19px}
+#dayChange{color:#cefa9c;font-weight:700}
+#dayWorkouts>div{display:flex;align-items:center;margin-top:8px;padding:11px 14px;border:1px solid var(--cp-rule);background:var(--cp-panel);border-radius:19px}
 #dayWorkouts b{margin:0 10px;flex:1;overflow-wrap:anywhere}
-#dayWorkouts svg{color:#1a705c}
+#dayWorkouts svg{color:var(--cp-teal);flex:none}
 @media(max-height:785px){
-  #dashboard{--cp-gap:12px;padding-bottom:calc(64px + var(--cp-safe))}
+  :root{--cp-nav-height:64px}
+  #dashboard{--cp-gap:12px}
   #campSky{height:165px}
   #campStatus{padding:8px 12px}
   #campStatus{gap:7px}
-  #campTicks{margin-top:1px}
   #openPlot{padding:8px 0}
   #currWeight{margin:0;font-size:clamp(36px,12vw,50px)}
   #currWeight.long{font-size:clamp(28px,9vw,38px)}
@@ -218,7 +312,7 @@ html.light #dashboard[data-pane=camp] #achRow i{color:#6b3bb0}
 @media(max-width:365px){
   #campWeather{gap:0;padding:0 9px}
   #dashboard #campWeather svg{width:16px}
-  #campStatus{grid-template-columns:34px 1fr auto;gap:6px;padding:10px}
+  #campStatus{grid-template-columns:34px 1fr auto 16px;gap:6px;padding:10px}
   #campIcon{width:34px;height:36px}
   #campStatus strong{font-size:12px}
   #monthNow,#monthNext,#monthPrev{padding:0 6px}
@@ -230,32 +324,21 @@ html.light #dashboard[data-pane=camp] #achRow i{color:#6b3bb0}
 #mtBtn i{margin-left:14px}
 #plotValue small,#dayValue small{font:700 15px/1.1 CampInter,sans-serif;letter-spacing:0;opacity:.73}
 #dayValue.long{font-size:clamp(25px,8vw,40px)}
-#dashboard[data-pane=plot] #cpBody{margin-top:12px}
-#cpGraph svg{max-height:calc(100dvh - 647px - var(--cp-safe));min-height:169px}
-#cpRuler #plotEta:empty{display:none}
+#dashboard[data-pane=plot] #cpBody{margin-top:12px;display:flex;flex-direction:column;flex:1 0 auto}
 #dashboard[data-pane=camp]{justify-content:space-between}
 #dashboard[data-pane=camp] #campHome{flex:1;display:flex;flex-direction:column;justify-content:space-between}
 #dashboard[data-pane=camp] #campSky{flex:1 0 auto;max-height:98vw}
 #island{height:78%;width:auto;aspect-ratio:3/2;bottom:0;max-height:min(66.66vw,320px)}
 #islandArt{object-position:center bottom}
 @media(max-height:785px){
-  #cpRuler{margin:11px 0 5px;padding:12px}
   .cp-headline{padding:10px 0}
-  #cpGraph{margin:10px 0 5px}
-  #cpGraph svg{max-height:calc(100dvh - 570px - var(--cp-safe));min-height:133px}
-  #cpRuler>div:first-child::after{top:calc(100% + 6px);height:30px}
-  #plotEta:not(:empty){margin-top:5px}
   #dashboard[data-pane=plot] #cpBody{margin:8px 0}
   #diaryBar{padding-top:10px}
-  #dashboard[data-pane=plot] #cpStats button{padding-block:8px}
-  .cp-rule{margin:11px 0 7px}
 }
 
 #dashboard[data-pane=diary] #cpBody{margin-top:11px}
 @media(min-height:786px) and (max-height:860px){
-  #cpRuler{margin:10px 0 8px;padding:12px}
   .cp-headline{padding:10px 0}
-  #cpGraph svg{max-height:calc(100dvh - 622px - var(--cp-safe))}
 }
 @media(max-height:785px){
   #island{left:44%}
@@ -269,20 +352,15 @@ html.light #dashboard[data-pane=camp] #achRow i{color:#6b3bb0}
   #island{left:42%}
   #campWeather{padding:0 9px;font-size:12px}
   #dashboard[data-pane=plot] .cp-headline{padding:6px 0}
-  #dashboard[data-pane=plot] #cpRuler{padding:8px 12px;margin:6px 0}
-  #dashboard[data-pane=plot] .cp-rule{margin:9px 0 6px;height:17px}
-  #cpRuler>div:first-child::after{top:calc(100% + 5px);height:24px}
 }
 @media(max-height:630px){
   #dashboard[data-pane=camp] #campSky{height:122px}
   #island{left:39%}
   #dashboard[data-pane=plot] #diaryBar{padding-top:5px}
   #dashboard[data-pane=plot] #cpBody{margin:4px 0}
-  #dashboard[data-pane=plot] #cpStats button{padding:5px 10px}
   #dashboard[data-pane=plot] #cpPeriods button{height:31px}
   #campStatus{padding:5px 10px;gap:4px 8px}
   #campStatus small{padding-top:1px}
-  #campTicks i{height:4px}
   #dashboard[data-pane=camp] #cpBody{margin:6px 0 7px}
   #dashboard[data-pane=camp] #cpStats,#campAwards{margin-top:6px}
   #openPlot{padding:5px 2px}
@@ -294,9 +372,6 @@ html.light #dashboard[data-pane=camp] #achRow i{color:#6b3bb0}
   #cpStats button{padding:6px 10px}
   #dashboard[data-pane=plot] .cp-headline{padding:3px 0}
   #dashboard[data-pane=plot] #plotValue{font-size:34px}
-  #dashboard[data-pane=plot] #cpGraph svg{min-height:112px}
-  #dashboard[data-pane=plot] #cpGraph{margin:7px 0 3px}
-  #dashboard[data-pane=plot] #cpRuler{margin:5px 0;padding:6px 12px}
   .cp-title{padding-top:7px}
   #dashboard .cp-title h1{font-size:20px}
   #campDate{font-size:11px;margin-top:1px}
@@ -305,6 +380,6 @@ html.light #dashboard[data-pane=camp] #achRow i{color:#6b3bb0}
 }
 
 @media(max-width:345px){
-  #campStatus{grid-template-columns:1fr auto}
+  #campStatus{grid-template-columns:1fr auto 14px}
   #dashboard #campIcon{display:none}
 }
