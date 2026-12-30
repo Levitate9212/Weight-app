@@ -405,17 +405,21 @@ function groundType(x,y,season){
 }
 function bundle(theme,name,x,y,h,flip){
  const [id,sx,sy,sw,sh,pivot,feet,tips]=frames[name]
- const {tiles,cache,make,season,env}=theme.people
+ const {tiles,make,season,env}=theme.people
+ // Shade each walking pose once per direction during a replay. Rebuilding
+ // the shadow at every fractional coordinate stalls the camera on phones.
+ const walking=theme.motion?.walk&&name.startsWith('step')
+ const cache=walking?theme.motion.walk:theme.people.cache
  const {img:sheet,top:offset}=tiles.get(keys[name])
  const kind=groundType(x,y,season)
  const bank=theme.lit||[1,1,1,1]
  const index=y<800?2:y>1300?0:1
  const lit=bank[index]>.45
- const key=[name,flip,round(x*4),round(y*4),round(h*4),lit].join('/')
+ const key=walking?name+'/'+flip:[name,flip,round(x*4),round(y*4),round(h*4),lit].join('/')
  if(cache.has(key)){
    const hit=cache.get(key)
    cache.delete(key);cache.set(key,hit)
-   return hit
+   return walking?{...hit,unit:h/sh}:hit
  }
  const [night=0,over=0,dusk=0,,,,,mist=0,storm=0,dawn=0]=env
  const dark=clamp(night+.35*storm),cloud=clamp(over+.55*storm)

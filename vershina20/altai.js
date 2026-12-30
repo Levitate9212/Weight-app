@@ -57,6 +57,10 @@ function spot(p){
  p=clip(p,0,100)
  const i=marks.findIndex(([progress],j)=>j>0&&p<=progress)
  const [p0,l0]=marks[i-1],[p1,l1]=marks[i],s=mix(l0,l1,(p-p0)/(p1-p0))
+ return atDistance(s)
+}
+function atDistance(s){
+ s=clip(s,marks[2][1],length)
  let l=0,r=points.length-1
  while(r-l>1){
   const k=(l+r)>>1
@@ -64,7 +68,7 @@ function spot(p){
   else l=k
  }
  const a=points[l],b=points[r],f=(s-a.length)/(b.length-a.length)
- return {x:mix(a.x,b.x,f),y:mix(a.y,b.y,f),index:l}
+ return {x:mix(a.x,b.x,f),y:mix(a.y,b.y,f),index:l,distance:s}
 }
 
 function party(pair){
@@ -684,24 +688,30 @@ function activity(c,theme,a,{name,flip,scale}){
  })
 }
 function changes(c,motion,z){
- const {from,to,phase}=motion
  const line=(1/z)**.54
- for(let id=0;id<2;id++){
-   if(from[id]===to[id])continue
-   const p=mix(from[id],to[id],ease((phase-.08)/.65)),a=spot(from[id]),b=spot(p)
+ for(const {id,start:a,point:b,x,y} of motion.walkers){
    const col=id?'#70fff1':'#ffaf55'
-   c.save();c.globalAlpha=ease(phase*8)*(1-ease((phase-.69)/.31))
+   c.save();c.globalAlpha=motion.focus*.91
    c.lineWidth=3.8*line;c.lineCap='round';c.lineJoin='round';c.strokeStyle=col
    c.beginPath();c.moveTo(a.x,a.y)
    const dir=a.index<=b.index?1:-1
-   for(let i=a.index;i!==b.index;i+=dir)c.lineTo(points[i].x,points[i].y)
-   c.lineTo(b.x,b.y);c.stroke()
-   halo(c,b.x,b.y,22*line,19*line,col,.95)
-   dot(c,b.x,b.y,5*line,col);dot(c,b.x,b.y,2.7*line,'#fffae9')
+   for(let i=dir===1?a.index+1:a.index;dir===1?i<=b.index:i>b.index;i+=dir)c.lineTo(points[i].x,points[i].y)
+   c.lineTo(b.x,b.y);c.lineTo(x,y);c.stroke()
+   dot(c,a.x,a.y,6*line,'#132b3e');dot(c,a.x,a.y,3.8*line,col)
+   halo(c,x,y,24*line,11*line,col,.95)
+   dot(c,x,y,4*line,col)
    c.restore()
  }
 }
-
+function passing(c,theme){
+ const {walking,walkers}=theme.motion
+ if(walking<=.002)return
+ for(const a of walkers.slice().sort((a,b)=>a.y-b.y)){
+   const h=a.h*.95
+   const rise=h*.023*(1-cos(a.dist*TAU/(h*.47)))*.5
+   E.draw(c,theme,'step'+a.id,a.x,a.y-rise,h,a.flip,walking)
+ }
+}
 // Plan and paint from the same cast. A new picture only needs the rows
 // containing these poses, even when the brothers are on different spans.
 function actors(pair,theme){
@@ -1420,6 +1430,7 @@ function draw(c,img,s,theme,weather){
  if(theme.motion)changes(c,theme.motion,z)
  if(theme.mode==='show')thread(c,s.end,s.glow,z,t)
  if(s.poses){for(const pose of s.poses)if(pose.opacity){c.save();c.globalAlpha=pose.opacity;hikers(c,pose.pair,theme);c.restore()}}else hikers(c,s.pair,theme)
+ if(theme.motion)passing(c,theme)
  // Occlude the lower legs with the actual near-side rails on the painting.
  if(bottom>838&&top<1045){
   drawLayer(c,theme.masks.rails.gorge)
@@ -1451,5 +1462,5 @@ function draw(c,img,s,theme,weather){
  c.restore()
  medal(c,theme)
 }
-host.Altai={actors,route,togetherAt,decision,illustration,sites,gatherings,resize(r){R=r;H=r*W},frame,camera,cast,prepareStage,W,H,BW,BH,stops,hit,names,passages,chapter,party,spot,scene,tour,duration,trip,project,grade,draw}
+host.Altai={atDistance,actors,route,togetherAt,decision,illustration,sites,gatherings,resize(r){R=r;H=r*W},frame,camera,cast,prepareStage,W,H,BW,BH,stops,hit,names,passages,chapter,party,spot,scene,tour,duration,trip,project,grade,draw}
 })(typeof window==='undefined'?module.exports:window)

@@ -37,7 +37,7 @@
 .albumHeading b{font-size:25px;color:var(--gold)}
 .bookGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
 .proofCard{border-radius:17px;background:#132b3e;overflow:hidden;display:flex;flex-direction:column;min-width:0}
-.proof,.frameView{position:relative;width:100%;overflow:hidden;display:block;background:var(--map) center/cover}
+.proof,.frameView{position:relative;width:100%;overflow:hidden;display:block;background:var(--panel2)}
 .proof{aspect-ratio:336/250}
 .proof>canvas,.frameView>canvas{display:block;width:100%;height:auto}
 .proof>b{position:absolute;top:8px;left:8px;border-radius:14px;background:#061932d9;font-size:12px;padding:4px 8px;color:#ffdd9f}
@@ -192,3 +192,11 @@ body.connected #app{--foot:232px;box-shadow:none}
  .stat .identity .row,.stat .nextWalk b{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.connected #sky canvas{transition:none}}
+
+.connected #arrivalNote.comparisonNote{max-width:calc(100% - var(--p) * 2);bottom:18px}
+.connected #arrivalNote.comparisonNote .pill{gap:9px;padding:8px 13px;font-size:14px;min-height:44px}
+.comparisonNote .pill .delta{display:inline-flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+.comparisonNote .delta b{color:var(--c)}
+.connected #arrivalNote.comparisonNote .glass{--a:#ffab69;--b:#7fe3e0}
+.hill:has(.comparisonNote:not([hidden])) .simOpen{visibility:hidden}
+@media(max-width:390px){.connected #arrivalNote.comparisonNote .pill{font-size:12px;gap:5px}}

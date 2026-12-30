@@ -82,7 +82,7 @@ async function set(s,e){
    ensure(lastPair,stage)])
  if(pending)await ensure(pending.pair,{...pending.stage,...stage},pending.extra)
  if(moment)await ensure(moment.pair,{...stage,only:moment.both?null:moment.id,feature:moment.mini})
- if(motion?.overtake>=0)await Promise.all(meetingRows(motion,stage).map(strip))
+ if(motion)await Promise.all(motion.rows.map(strip))
  if(id!==nonce)return
  const bg=make(A.BW,A.BH),b=bg.getContext('2d',{willReadFrequently:true})
  b.drawImage(img,0,0)
@@ -180,41 +180,65 @@ function inspect(feature,pair,id=null,zoom=false){
  if(zoom)slideFrom=null
  paint();start()
 }
-function meetingRows(change,stage){
- const poses={...stage,meeting:true,motion:change}
- return rowsFor(change.to,poses)
-}
-function travel(change,done){
- if(!change||!art||reduce.matches){done?.();return}
- whenReady(change.to,{...theme,record:homeHigh||change.to},()=>beginTravel(change,done),done,
-   change.overtake>=0?meetingRows(change,{...theme,record:homeHigh||change.to}):[])
-}
-function beginTravel(change,done){
- const seats=pair=>A.cast(pair,{...theme,mode,record:pair}).sort((a,b)=>a.id-b.id)
- motion={...change,origin:seats(change.from),destination:seats(change.to),at:clock,done,length:change.overtake>=0?5.8:3.85}
- trackingAt=clock
- start()
+// Follow changed positions. Keep the two hikers in the same shot if they
+// are close, or replay two distant moves in order. Never write to the diary.
+function travel(change,done,show){
+ if(!change||!art){done?.();return}
+ const ids=[0,1].filter(i=>change.from[i]!==change.to[i])
+ if(!ids.length){done?.();return}
+ const rows=ids.map(i=>Brothers.keys['step'+i])
+ if(change.overtake>=0)rows.push(...rowsFor(change.to,{...theme,record:homeHigh||change.to,meeting:true,motion:change}))
+ // With Reduce Motion, hold a close-up of the destination and show the
+ // full route. No automatic pan, walking or camera zoom.
+ whenReady(change.to,{...theme,record:homeHigh||change.to},()=>{
+   const seats=(pair,record=pair)=>A.cast(pair,{...theme,mode,record}).sort((a,b)=>a.id-b.id)
+   const origin=seats(change.from),destination=seats(change.to,homeHigh||change.to)
+   const far=([a,b])=>Math.abs(a.y-b.y)>Math.min(270,250*ratio)||Math.abs(a.x-b.x)>340
+   const split=ids.length===2&&(far(origin)||far(destination)||sky.clientWidth<375)
+   const shots=split?ids.map(i=>[i]):[ids]
+   const paths=ids.map(i=>Math.abs(A.spot(change.to[i]).distance-A.spot(change.from[i]).distance))
+   const travelTime=Math.max(2.05,Math.min(4.4,1.55+Math.max(...paths)/175))
+   const span=reduce.matches?3.5:travelTime+(change.overtake>=0?3.62:2.35)
+   motion={...change,origin,destination,rows,shots,show,at:clock,span,travelTime,
+     length:span*shots.length,done,focus:-1,still:reduce.matches,walk:new Map()}
+   trackingAt=clock
+   paint();start()
+ },done,reduce.matches?[]:rows)
 }
 function travelShot(base){
- const age=clock-motion.at,phase=saturate(age/3.6),center=mode==='sim'?openCenter:.46
- const path=motion.to.map((p,i)=>motion.from[i]+(p-motion.from[i])*ease(saturate((phase-.08)/.65)))
- // The figures have distinct placements on either side of a landing.
- // Only the camera follows the continuous trail between the two frames.
- const follow=path.map((v,id)=>{
-   const here=A.spot(v)
-   const start=motion.origin[id],end=motion.destination[id]
-   if(motion.from[id]===motion.to[id])return end
-   const u=ease(saturate((phase-.08)/.65)),a=1-ease(saturate(u*4)),b=ease(saturate(4*u-3))
-   return {x:here.x*(1-a-b)+start.x*a+end.x*b,y:here.y*(1-a-b)+start.y*a+end.y*b,h:start.h*(1-u)+end.h*u}
- })
- const left=Math.min(...follow.map(a=>a.x)),right=Math.max(...follow.map(a=>a.x))
- const low=Math.max(...follow.map(a=>a.y)),high=Math.min(...follow.map(a=>a.y-a.h))
- const w=Math.min(724,Math.max(300,(low-high)*1.6/ratio,(right-left)+165))
- const cam={x:Math.min(724-w/2,Math.max(w/2,(left+right)/2)),y:Math.max(w*ratio*.5-160,(high+low)*.5+w*ratio*(.5-center)),w}
- const swap=motion.overtake>=0
- const mix=ease(saturate(age/.68))*(1-ease(saturate((age-motion.length+.95)/.95)))
- const alpha=ease(saturate((phase-.63)/.15))
- return {cam:easeCamera(base,cam,mix),phase,meeting:swap&&age>2.6&&age<5.02,visible:motion.to.map((v,i)=>!swap&&v===motion.from[i]?1:alpha)}
+ const m=motion,age=clock-m.at
+ const n=Math.min(m.shots.length-1,Math.floor(age/m.span))
+ const ids=m.shots[n],t=age-n*m.span
+ if(n!==m.focus){m.focus=n;m.show?.(ids)}
+ const u=m.still?1:ease(saturate((t-.86)/m.travelTime))
+ const enter=m.still?1:ease(saturate(t/.77))
+ const exit=m.still?0:ease(saturate((t-m.span+.78)/.78))
+ const focus=enter*(1-exit)
+ const walkers=[]
+ for(const id of ids){
+   const start=m.origin[id],end=m.destination[id]
+   const a=A.spot(m.from[id]),b=A.spot(m.to[id]),dist=b.distance-a.distance
+   const pos=A.atDistance(a.distance+dist*u)
+   const first=1-ease(saturate(u*5)),last=ease(saturate(5*u-4))
+   const x=pos.x*(1-first-last)+start.x*first+end.x*last
+   const y=pos.y*(1-first-last)+start.y*first+end.y*last
+   const h=start.h+(end.h-start.h)*u
+   const dx=A.atDistance(pos.distance+9).x-A.atDistance(pos.distance-9).x
+   walkers.push({x,y,h,id,flip:dx*dist>0,start:a,point:pos,dist:Math.abs(dist)*u})
+ }
+ // Frame the active part of the trail, leaving room above the heads and
+ // below the boots for the weather and comparison controls.
+ const left=Math.min(...walkers.map(v=>v.x-.57*v.h)),right=Math.max(...walkers.map(v=>v.x+.57*v.h))
+ const top=Math.min(...walkers.map(v=>v.y-1.18*v.h)),bottom=Math.max(...walkers.map(v=>v.y))
+ const safe=Math.max(.43,1-2*controlsInset),biggest=Math.max(...walkers.map(v=>v.h))
+ const w=Math.min(724,Math.max(214,biggest*2.7,(right-left)*1.25,(bottom-top)/(safe*ratio)))
+ const target=clampView({x:(left+right)*.5,y:(top+bottom)*.5,w})
+ const cam=easeCamera(base,target,focus)
+ const walking=m.still?0:enter*(1-ease(saturate((t-.86-m.travelTime)/.14)))
+ const meeting=!m.still&&m.overtake>=0&&n===m.shots.length-1&&u===1&&t<m.span-.87
+ const visible=[1,1]
+ for(const id of ids)visible[id]=1-walking
+ return {cam,visible,walkers,walk:m.walk,walking,focus,meeting,meet:m.meet}
 }
 function sideTrip(o,id,both,done){
  if(!['sim','still'].includes(mode))return
@@ -397,7 +421,7 @@ function explore(pair){
 }
 // Render a genuine scene from the current season. No screenshots or diary
 // values are persisted. Offscreen rendering must restore the live projection.
-function postcard(canvas,p,id=-1){
+function postcard(canvas,p,id=-1,onPaint){
  if(!theme||!art)return false
  const w=canvas.width,h=canvas.height,g=canvas.getContext('2d')
  const pair=id<0?[p,p]:id?[0,p]:[p,0],only=id<0?null:id
@@ -405,7 +429,7 @@ function postcard(canvas,p,id=-1){
  const base={...theme,only,feature,t:3.47,quality:.55,mode:'sim',visible:[1,1],record:pair,still:true}
  const wait=ensure(pair,base,Trail.daylight(env)&&[19,84].includes(p)?['1-0']:[])
  if(wait){
-   wait.then(()=>{if(canvas.isConnected)postcard(canvas,p,id)},()=>{
+   wait.then(()=>{if(canvas.isConnected)postcard(canvas,p,id,onPaint)},()=>{
      if(canvas.isConnected)window.showNotice?.('Не удалось открыть снимок')
    })
    return false
@@ -433,6 +457,7 @@ function postcard(canvas,p,id=-1){
    A.resize(h/w);g.scale(w/A.W,w/A.W)
    A.draw(g,art,{pair,cam,end:Math.max(...pair),glow:0},base,Ridge.paint)
  }finally{A.resize(ratio);g.restore()}
+ onPaint?.()
  return true
 }
 function paint(){
@@ -488,7 +513,7 @@ function paint(){
  const then=performance.now()
  const mix=mode==='sim'&&slideFrom?.x&&lastChanged.includes(slideAt)?ease(saturate((clock-slideAt-.43)/.33)):1
  const visible=sceneCut?.visible||flightShot?.visible||lastChanged.map(t=>mode!=='sim'||noMotion?1:mix*ease(saturate((clock-t-.04)/.21)))
- A.draw(ctx,art,scene,{...theme,mode,visible,drift,feature:sceneCut?.feature||preview?.feature,trackAge:clock-trackingAt,nightOffset,motion:flightShot?{...motion,phase:flightShot.phase}:null,meeting:flightShot?.meeting,only:sceneCut?sceneCut.only:(mode==='sim'&&soloFocus?tracked:null),watch:watched,attention:scaled,sceneTime:clock-lensAt,still:noMotion,t:clock,quality:low?.43:.69,record,event},Ridge.paint)
+ A.draw(ctx,art,scene,{...theme,mode,visible,drift,feature:sceneCut?.feature||preview?.feature,trackAge:clock-trackingAt,nightOffset,motion:flightShot,meeting:flightShot?.meeting,only:sceneCut?sceneCut.only:(mode==='sim'&&soloFocus?tracked:null),watch:watched,attention:scaled,sceneTime:clock-lensAt,still:noMotion,t:clock,quality:low?.43:.69,record,event},Ridge.paint)
  const elapsed=performance.now()-then
  if(!low){
    slow=elapsed>21?slow+1:Math.max(0,slow-.25)
@@ -578,5 +603,5 @@ function jump(t){
 new MutationObserver(()=>{if(document.getElementById('veil').hidden){was=0;paint();start()}}).observe(document.getElementById('veil'),{attributes:true,attributeFilter:['hidden']})
 new ResizeObserver(()=>{size();paint()}).observe(sky)
 document.addEventListener('visibilitychange',()=>{was=rate=deadline=0;cancelAnimationFrame(raf);raf=0;if(!document.hidden){paint();start()}})
-return {explore,navigate,reach(p){if(mode==='roam'){const q=A.spot(p);moveView({x:q.x,y:q.y-45,w:p===100?226:350})}},pan,postcard,get ready(){return !!art},set,switchTo,inspect,travel,sideTrip,celebrate,finish,remember,magnify,play,pause,jump,pick,hit,lens,adjust,get state(){return frame},get paused(){return paused}}
+return {explore,navigate,reach(p){if(mode==='roam'){const q=A.spot(p);moveView({x:q.x,y:q.y-45,w:p===100?226:350})}},pan,postcard,get albumKey(){return style},get ready(){return !!art},set,switchTo,inspect,travel,sideTrip,celebrate,finish,remember,magnify,play,pause,jump,pick,hit,lens,adjust,get state(){return frame},get paused(){return paused}}
 })()

@@ -105,26 +105,65 @@ const Field=(()=>{
     ${s.when?btn('reunion:'+i+':'+role,icon('play',17)+(role<0?'Вспомнить встречу':'Посмотреть привал'),'action primary'):''}
     ${btn('pathbook',icon('book',20)+'Все снимки','action')}`)
  }
- let observer,queue=[],task=0
+ // Reattach the actual painted canvas before the browser can show a frame.
+ // Retain at most 36 small pictures and three full-size portraits.
+ const thumbs=new Map(),portraits=new Map()
+ let observer,queue=[],task=0,edition
  function clear(){observer?.disconnect();queue=[];cancelAnimationFrame(task);task=0}
  function photos(d){
    clear()
+   if(!Mountain.ready)return
+   if(edition!==Mountain.albumKey){
+     thumbs.clear();portraits.clear();edition=Mountain.albumKey
+   }
+   function paint({c,p,role,key,cache}){
+     if(c.isConnected)Mountain.postcard(c,p,role,()=>{
+       if(!c.isConnected||edition!==Mountain.albumKey)return
+       if(cache===thumbs){
+         // A solo stop can become shared when the second hiker arrives.
+         for(const id of [-1,0,1])cache.delete(p+'/'+id)
+       }else if(cache.size>=3)cache.delete(cache.keys().next().value)
+       cache.set(key,c)
+     })
+   }
    function next(){
      task=0
-     if(!queue.length||!Mountain.ready)return
-     const c=queue.shift(),s=d.stops[+c.dataset.photo]
-     const role=c.dataset.role==null?(s.both?-1:s.first[0]?0:1):+c.dataset.role
-     if(c.isConnected)Mountain.postcard(c,s.p,role)
+     if(queue.length)paint(queue.shift())
      if(queue.length)task=requestAnimationFrame(next)
    }
-   function push(c){queue.push(c);if(!task)task=requestAnimationFrame(next)}
-   if(!('IntersectionObserver' in window))return $$('[data-photo]').forEach(push)
-   observer=new IntersectionObserver(entries=>{
+   const needed=new Map()
+   for(const c of $$('[data-photo]')){
+     const s=d.stops[+c.dataset.photo],p=s.p
+     const role=c.dataset.role==null?(s.both?-1:s.first[0]?0:1):+c.dataset.role
+     const key=p+'/'+role,cache=c.dataset.role==null?thumbs:portraits
+     const saved=cache.get(key)
+     if(saved){
+       if(c!==saved)c.replaceWith(saved)
+       if(cache===portraits){cache.delete(key);cache.set(key,saved)}
+     }else if(cache===portraits){
+       // A single photo is already in view. Use its preview while the
+       // large pose loads, and draw immediately if the pose is ready.
+       const preview=thumbs.get(key)
+       if(preview)c.getContext('2d').drawImage(preview,0,0,c.width,c.height)
+       paint({c,p,role,key,cache})
+     }else needed.set(c,{c,p,role,key,cache})
+   }
+   if(!needed.size)return
+   function push(c){
+     const job=needed.get(c)
+     if(!job)return
+     needed.delete(c);queue.push(job)
+     if(!task)task=requestAnimationFrame(next)
+   }
+   if(!('IntersectionObserver' in window)){for(const c of needed.keys())push(c);return}
+   const active=new IntersectionObserver(entries=>{
+     if(observer!==active)return
      for(const e of entries)if(e.isIntersecting){
-       observer.unobserve(e.target);push(e.target)
+       active.unobserve(e.target);push(e.target)
      }
    },{root:main,rootMargin:'160px'})
-   $$('[data-photo]').forEach(el=>observer.observe(el))
+   observer=active
+   for(const c of needed.keys())observer.observe(c)
  }
  function replay(d,i,role,done){
    const s=d.stops[i]

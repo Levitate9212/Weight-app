@@ -23,7 +23,9 @@ function refreshSky(){
  const {s,e}=nowData()
  symbol=e[5]?'snow':e[3]?'rain':e[1]>.58?'cloud':e[0]>.5?'moon':e[2]>.5?'sunset':'sun'
  skyline=weatherMode||seasonMode?'· Демо':live.c?Math.round(live.c.temperature_2m)+'°':Kemerovo.clock(Date.now())
- Mountain.set(s,e)
+ // A minute tick or a weather reply should not recolour an open album.
+ if(Mountain.ready&&(scene==='book'||scene==='stamp'))deferredSky=true
+ else{deferredSky=false;Mountain.set(s,e)}
  if($('#weather'))$('#weather').innerHTML=weatherText()
  if($('#meteo'))$('#meteo').innerHTML=weatherInfo()
 }
@@ -52,7 +54,7 @@ function closeSheet(){
 }
 
 let scene='home',arg=0,stack=[],data,bookFilter=0,role=-1,noticeTimer,journeyQueue,selected=-1
-let weatherMode=0,seasonMode=0,live=Kemerovo.conditions(Date.now()),symbol='snow',skyline=''
+let deferredSky=false,weatherMode=0,seasonMode=0,live=Kemerovo.conditions(Date.now()),symbol='snow',skyline=''
 let leave,onLegacy,watcher,initialised=false,loadTimer,themeWatcher
 if(parent===window)$('#intro').textContent='Открой гору из приложения в Telegram.'
 function syncDiary(){
@@ -83,6 +85,7 @@ function render(){
  if(scene==='roam'){Mountain.explore(data.pair);Field.gestures()}
  else Mountain.switchTo(scene==='home'?'still':'hidden',data.pair)
  if(scene==='book'||scene==='stamp')Field.photos(data)
+ if(deferredSky&&(scene==='home'||scene==='roam'))refreshSky()
  if(scene==='home')resume()
 }
 function go(name,index=0){
@@ -113,9 +116,17 @@ function comparison(){
  if(from.every((v,i)=>v===to[i]))return showNotice('Позиции с прошлого замера не изменились')
  const note=$('#arrivalNote')
  if(!note.hidden)return Mountain.finish()
- note.hidden=false
- note.innerHTML=btn('finishScene',Expedition.names.map((n,i)=>n+' '+from[i]+' → '+to[i]+'%').join(' · ')+icon('close',15),'pill glass')
- Mountain.travel(Trail.change(from,to),()=>{note.hidden=true;resume()})
+ const change=Trail.change(from,to)
+ const moved=[0,1].filter(id=>from[id]!==to[id])
+ const label=ids=>ids.map(i=>'<span class="delta player'+i+'"><b>'+Expedition.names[i]+'</b>'+from[i]+'% → '+to[i]+'%</span>').join('')
+ note.hidden=false;note.classList.add('comparisonNote')
+ const show=ids=>{
+   note.innerHTML=btn('finishScene',label(ids)+icon('close',16),'pill glass','aria-label="Закрыть сравнение"')
+ }
+ show(moved)
+ Mountain.travel(change,()=>{
+   note.hidden=true;note.classList.remove('comparisonNote');resume()
+ },show)
 }
 function act(cmd,e){
  const [a,v,z]=cmd.split(':'),j=+v||0
@@ -133,14 +144,14 @@ function act(cmd,e){
    refreshSky();weatherSheet()
  }
  if(a==='stamp')go('stamp',j)
- if(a==='booktab'){bookFilter=j;render()}
+ if(a==='booktab'&&bookFilter!==j){bookFilter=j;render()}
  if(a==='pathbook'||a==='itinerary'){
    if(scene==='stamp'&&stack.at(-1)?.[0]==='book')return backScreen()
    bookFilter=a==='itinerary'?2:0
    go('book')
  }
  if(a==='older'){arg=(arg+j+36)%36;role=-1;render()}
- if(a==='personShot'){role=j;const y=main.scrollTop;render();main.scrollTop=y}
+ if(a==='personShot'&&role!==j){role=j;const y=main.scrollTop;render();main.scrollTop=y}
  if(a==='reunion'){
    if(!Mountain.ready)return showNotice('Карта загружается…')
    stack=[];scene='home';render()
