@@ -6,8 +6,8 @@
   <title>Weight Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="./vershina20/kemerovo.js?v=22"></script>
-  <script defer src="./camp/history.js?v=3"></script>
-  <script defer src="./camp/home.js?v=5"></script>
+  <script defer src="./camp/history.js?v=5"></script>
+  <script defer src="./camp/home.js?v=7"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Golos+Text:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
@@ -951,7 +951,7 @@
     #errorText { font-size: 15px; line-height: 1.4; }
     #retryBtn { margin-top: 12px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; padding: 9px 16px; border-radius: 7px; }
   </style>
-  <link rel="stylesheet" href="./camp/home.css?v=5">
+  <link rel="stylesheet" href="./camp/home.css?v=7">
 </head>
 <body>
 
@@ -990,10 +990,11 @@
           </div>
           <div id="island" aria-hidden="true">
             <img id="islandArt" width="1152" height="768" alt="" fetchpriority="high">
-            <span class="cp-fire"></span><span class="cp-lamp"></span><span class="cp-lamp"></span><span class="cp-lamp"></span>
+            <canvas id="campPlate" width="768" height="512"></canvas>
+            <canvas id="campLife" width="900" height="600"></canvas>
           </div>
           <div id="cpPrecip" aria-hidden="true"></div>
-          <button id="mtBtn" type="button" onclick="openMountain()" aria-controls="mtView">На гору <i data-ci="upRight"></i></button>
+          <button id="mtBtn" type="button" onclick="openMountain()" aria-controls="mtView"><span id="mtBtnLabel">На гору</span> <i data-ci="upRight"></i></button>
         </div>
       </section>
       <section id="diaryBar">
@@ -1001,10 +1002,11 @@
         <h1 id="cpTitle">Дневник</h1>
         <button id="storyRing" class="hidden" onclick="openStory()" aria-label="Итоги месяца"><span id="storyRingTxt"></span></button>
         <button type="button" id="cpTrend" role="switch" aria-checked="false" aria-controls="cpGraph" aria-label="Тренд по последним семи замерам">Тренд <i aria-hidden="true"></i></button>
-        <button id="cpStory" onclick="openStory()">Итоги <i data-ci="more"></i></button>
+        <button id="cpStory">Итоги <i data-ci="more"></i></button>
       </section>
       <div id="cpBody">
         <nav id="userTabs" class="who hidden" aria-label="Чей дневник"></nav>
+        <p id="campEmpty" class="hidden"></p>
         <section id="campCard" aria-label="Последний замер">
           <button id="openPlot" type="button" aria-controls="cpPlot" aria-label="Открыть динамику веса" aria-describedby="currWeightLabel currWeight campDelta campInterval">
             <span><span id="currWeightLabel"></span><span class="cp-num"><b id="currWeight"></b> кг</span></span>
@@ -1022,33 +1024,36 @@
           <div class="cp-headline"><div><span id="plotLabel"></span><b id="plotValue"></b></div>
             <div><strong id="plotDiff"></strong><small id="plotSpan"></small></div>
           </div>
+          <div class="plot-range" id="plotRange"></div>
           <div id="cpPeriods" role="group" aria-label="Период"></div>
           <div id="cpGraph" role="slider" aria-label="Выбрать замер" tabindex="0" aria-valuemin="1"></div>
           <button type="button" id="cpReadings" aria-controls="sheet">
             <span id="cpCoverage"></span><span id="cpAverage"></span>
           </button>
-          <button type="button" id="cpRuler" class="cp" data-tile="#9BE15D" aria-controls="sheet">
-            <span><b id="remaining"></b><strong id="plotPercent"></strong></span>
-            <span class="cp-progress-track" aria-hidden="true"><i></i></span>
-            <i data-ci="more"></i>
-          </button>
+          <button id="openPlotDay" class="jump-day"></button>
         </section>
         <section id="cpStats" aria-label="Личная статистика">
-          <button type="button" class="cp" data-tile="#6FB7FF" onclick="explainWorkouts()" aria-controls="sheet" aria-haspopup="dialog">
+          <button type="button" class="cp" data-tile="#6FB7FF" id="toSport" aria-controls="cpSport">
             <span>Тренировки<b><span id="woWeek"></span><small> из 3 за неделю</small></b></span><i data-ci="bar"></i>
           </button>
           <button type="button" class="cp" data-tile="#FF9A3D" id="campStreak" aria-controls="sheet" aria-haspopup="dialog">
-            <span>Личная серия<b><span id="streakN"></span><small id="streakUnit"></small></b></span><i data-ci="flame"></i>
+            <span>Серия замеров<b><span id="streakN"></span><small id="streakUnit"></small></b></span><i data-ci="flame"></i>
           </button>
         </section>
         <button id="campAwards" class="cp hidden" type="button" data-tile="#B48CFF">
-          <span><b>Достижения</b><small id="achNextLine"></small></span>
+          <span><b id="nextTitle">Ближайшая награда</b><small id="achNextLine"></small></span>
           <strong id="achCount"></strong><i data-ci="more"></i>
         </button>
+        <section id="cpSport" aria-label="Спорт">
+          <div class="journal-switch"><button id="sportList">Тренировки</button><button id="sportStats">Статистика</button><button id="sportRecords">Рекорды</button></div>
+          <div id="sportBody"></div>
+          <div id="recList" hidden></div>
+        </section>
         <section id="cpMonth" aria-label="Дневник" data-mode="feed">
           <div class="journal-switch" role="group" aria-label="Вид дневника">
             <button type="button" id="showFeed" aria-pressed="true" aria-controls="weekFeed"><i data-ci="list"></i>Лента</button>
             <button type="button" id="showMonth" aria-pressed="false" aria-controls="calendarPane"><i data-ci="calendar"></i>Календарь</button>
+            <button type="button" id="feedFilter" aria-label="Фильтр записей" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5h18M6 12h12m-9 7h6"/></svg><span></span></button>
             <button type="button" id="monthNow">Сегодня</button>
           </div>
           <div class="cp-month-head"><h2 id="monthName" aria-live="polite"></h2>
@@ -1065,7 +1070,7 @@
             <div class="cp-desc"><span id="workoutKey"></span><span id="monthCount"></span></div>
             <button id="dateSummary" type="button">
               <span><span id="forDay"></span><b id="dayValue"></b><span id="dayChange"></span></span>
-              <span class="date-link">На графике <i data-ci="more"></i></span>
+              <span class="date-link">За день <i data-ci="more"></i></span>
             </button>
             <div id="dayWorkouts" aria-live="polite"></div>
           </div>
@@ -1075,7 +1080,7 @@
         <button data-go="camp"><i data-ci="mount"></i>Лагерь</button>
         <button data-go="diary"><i data-ci="calendar"></i>Дневник</button>
         <button data-go="plot"><i data-ci="stats"></i>График</button>
-        <button id="recBtn" data-go="records"><i data-ci="timer"></i>Рекорды</button>
+        <button id="recBtn" data-go="sport"><i data-ci="bar"></i>Спорт</button>
         <button id="achRow" data-go="awards"><i data-ci="trophy"></i>Награды</button>
       </nav>
     </div>
@@ -1103,20 +1108,13 @@
     </div>
   </div>
 
-  <!-- Рекорды: лучшие результаты по каждому виду спорта, только свои -->
-  <div id="recScreen" class="screen" role="dialog" aria-label="Рекорды">
-    <div class="screen-inner">
-      <div class="screen-top"><button class="cp-back" type="button" aria-label="Назад" onclick="navBack()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Рекорды</h2><span id="recWho"></span></div>
-      <div id="recList"></div>
-      <p class="rec-note">Если на скрине часов была таблица отрезков по километрам, время на дистанции — лучшие километры подряд. Иначе — по среднему темпу тренировки, которая была не короче этой дистанции. Нажми на результат, чтобы увидеть, из какой он тренировки.</p>
-    </div>
-  </div>
 
+  <div id="reviewPane" role="dialog" aria-modal="true" aria-label="Итоги" hidden></div>
   <!-- Экран всех медалей -->
   <div id="achScreen" class="screen" role="dialog" aria-label="Достижения">
     <div class="screen-inner">
       <div class="screen-top"><button class="cp-back" type="button" aria-label="Назад" onclick="navBack()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Награды</h2><span id="achScreenCount"></span></div>
-      <div id="achSections"></div>
+      <div id="awardTools"></div><div id="achSections"></div>
     </div>
   </div>
 
@@ -1144,8 +1142,10 @@
     <div class="s-lane"><i id="sLane"></i></div>
     <dl id="sList"></dl>
     <p class="s-note" id="sNote"></p>
+    <div id="sheetExtras"></div><button id="sheetExit" aria-label="Закрыть" onclick="navBack()">×</button>
   </div>
 
+  <script defer src="./camp/scene.js?v=1"></script>
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx3eYPedBPTxSl83O8NuajX-h0sopO4MV3S30nQfyvfXbSnPd3vKsckGl2ibuggxrFDaQ/exec";
 
@@ -3891,11 +3891,15 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
     const ACHB = { job: null };
     function openAchScreen() {
       const u = globalData[activeUserId];
-      if (!u || !u.medals || !u.medals.catalog) return;
+      if (!u) return;
       safeHaptic('light');
       if (ACHB.job && ACHB.job.u === u && !ACHB.job.wait) { while (!ACHB.job.next()); }   // достроить, что не успели заранее
       ACHB.job = null;
-      if (achBuiltFor !== u) buildAchScreen(u);
+      if (achBuiltFor !== u) {
+        if(u.medals?.catalog?.length) buildAchScreen(u);
+        else { $('achSections').replaceChildren(); $('achScreenCount').textContent=''; achBuiltFor=null; }
+      }
+      Camp.awardTools(u);
       $('achScreen').scrollTop = 0;
       $('achScreen').classList.add('open');
       Camp.syncNav();
@@ -4190,7 +4194,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
         const got = items.filter(m => m.status === 'earned').length, ref = {};
         steps.push(() => {
           const sec = document.createElement('section');
-          sec.className = 'm-sec';
+          sec.className = 'm-sec'; sec.dataset.section = key;
           sec.innerHTML = `<h3 style="--i:${Math.min(box.$n || 0, 24)}">${name} <small>${got} из ${items.length}</small></h3><div class="m-grid"></div>`;
           ref.grid = sec.querySelector('.m-grid');
           box.appendChild(sec);
@@ -4256,7 +4260,11 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
     const ST_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
     const ST = { u: null, views: [], i: 0, timer: 0, preT: 0, posterT0: 0, posterOpen: 0, posterOn: false, srv: null, prev: null, req: 0, gid: 0 };
     const ST_POSTER = 4500, ST_POSTER_WAIT = 12000;
-    function stDay(ts) { const d = new Date(ts); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setHours(0, 0, 0, 0); return d; }
+    function civilDate(day) {
+      const d = new Date(day*86400000);
+      return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    }
+    function stDay(ts) { return civilDate(CampHistory.day(ts)); }
     const stKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     // последнее закончившееся воскресенье (сегодняшнее ещё идёт)
     function stLastSunday() { const d = stDay(Date.now()); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 1); return d; }
@@ -4312,13 +4320,13 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
     function stFetch(u, ym) {
       const uid = String(u.id || activeUserId), key = uid + '|' + ym, c = ST_CACHE[key];
       if (c && performance.now() - c.t < ST_CACHE_MS) return c;
-      const e = ST_CACHE[key] = { t: performance.now(), j: null, s: (c && (c.j || c.s)) || stSaved(uid + '_' + ym) };
+      const e = ST_CACHE[key] = { t: performance.now(), j: null, s: (c && (c.j || c.s)) || stSaved('days2_' + uid + '_' + ym) };
       e.p = fetch(`${dataUrl()}&action=story&uid=${encodeURIComponent(uid)}&month=${ym}`).then(r => r.text())
         .then(text => {
           const j = JSON.parse(text);
           if (!j || j.error) throw 0;
           e.j = j; e.same = !!e.s && JSON.stringify(e.s) === JSON.stringify(j);
-          if (!e.same) stSave(uid + '_' + ym, text);
+          if (!e.same) stSave('days2_' + uid + '_' + ym, JSON.stringify(j,(k,v)=>k==='review'?undefined:v));
           return j;
         })
         .catch(err => { if (ST_CACHE[key] === e) { if (e.s) e.t = 0; else delete ST_CACHE[key]; } throw err; });
@@ -4330,9 +4338,9 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       stFetch(u, stYm(b)).p.catch(() => {});
       if (b.weeks.length <= 1) stFetch(u, stYm({ y: pm.getFullYear(), m: pm.getMonth() })).p.catch(() => {});
     }
-    function stBuild(u) {
-      const { y, m } = storyMonth(), losing = !u.target || u.target < (u.start || u.entries[0].weight);
-      const E = u.entries.map(e => ({ d: stDay(e.timestamp), w: e.weight }));
+    function stBuild(u,ym) {
+      const { y, m } = ym ? { y:+ym.slice(0,4),m:+ym.slice(-2)-1 } : storyMonth(), losing = !u.target || u.target < (u.start || u.entries?.[0]?.weight || Infinity);
+      const E = CampHistory.daily(u.entries,CampHistory.day(Date.now())).map(e => ({ d:civilDate(e.d), w:e.weight }));
       const inR = (d, a, b) => d >= a && d <= b;
       const cat = (u.medals && u.medals.catalog) || [];
       const before = d => E.filter(e => e.d < d);
@@ -4340,8 +4348,8 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
         const ws = E.filter(e => inR(e.d, wk.from, wk.to)), b = before(wk.from);
         const base = b.length ? b[b.length - 1].w : (ws[0] ? ws[0].w : null), end = ws.length ? ws[ws.length - 1].w : null;
         return { i, ...wk, ws, days: 7, key: stKey(wk.from),
-          change: base != null && end != null ? +(end - base).toFixed(1) : null,
-          medals: cat.filter(md => md.status === 'earned' && md.date && inR(stDay(new Date(md.date).getTime()), wk.from, wk.to)) };
+          change: base != null && end != null ? CampHistory.round(end-base) : null,
+          medals: cat.filter(md => md.status === 'earned' && md.date && inR(civilDate(Date.parse(md.date+'T00:00:00Z')/86400000), wk.from, wk.to)) };
       });
       const { from: mFirst, to: mLast } = stMonthSpan(y, m);
       const mw = E.filter(e => inR(e.d, mFirst, mLast)), bm = before(mFirst);
@@ -4351,21 +4359,22 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       // путь к цели: где был в начале месяца и где сейчас
       let path = null;
       if (u.target && u.start && startW != null && endW != null && u.start !== u.target) {
-        const pc = w => Math.max(0, Math.min(100, Math.round((u.start - w) / (u.start - u.target) * 100)));
-        path = [pc(startW), pc(endW), +Math.abs(endW - u.target).toFixed(1)];
+        const progress = w => CampHistory.progress(u.start,u.target,w);
+        const current = progress(endW);
+        if(current) path = [progress(startW).pct, current.pct, current.left];
       }
-      return { y, m, losing, weeks, ws: mw, from: mFirst, to: mLast, ended: mLast < stDay(Date.now()), change: startW != null && endW != null ? +(endW - startW).toFixed(1) : null,
-               weighIns: mw.length, medals: cat.filter(md => md.status === 'earned' && md.date && inR(stDay(new Date(md.date).getTime()), mFirst, mLast)).length, best, path, good };
+      return { y, m, losing, weeks, ws: mw, from: mFirst, to: mLast, ended: mLast < stDay(Date.now()), change: startW != null && endW != null ? CampHistory.round(endW-startW) : null,
+               weighIns: mw.length, medals: cat.filter(md => md.status === 'earned' && md.date && inR(civilDate(Date.parse(md.date+'T00:00:00Z')/86400000), mFirst, mLast)).length, best, path, good };
     }
     // путь к цели в итоге месяца — та же цветная плашка, что на главном экране
     function stGoalCard(u, b) {
       if (!b.path) return '';
       const [p0, p1, left] = b.path;
       return `<div class="g-card cp" style="--c:#9BE15D">${WC_SILK}<div class="g-row"><div class="g-pct">${p1}<small>%</small></div>
-        <div class="g-side">пройдено к цели <b>${fmt(u.target)} кг</b>${left ? `<br>осталось <b>${fmt(left)} кг</b>` : ''}</div></div>
+        <div class="g-side">${p1===100?"Цель достигнута":"пройдено к цели"} <b>${fmt(u.target)} кг</b>${left ? `<br>осталось <b>${fmt(left)} кг</b>` : ''}</div></div>
         <div class="g-bar in" style="--k:${(p1 / 100).toFixed(4)}"><i></i></div><p class="eta">За ${ST_MONTHS[b.m]}: <b>${p0}% → ${p1}%</b></p></div>`;
     }
-    const stKg = c => c == null ? '—' : (c > 0 ? '+' : c < 0 ? '−' : '') + fmt(Math.abs(c).toFixed(1));
+    const stKg = c => c == null ? '—' : (c > 0 ? '+' : c < 0 ? '−' : '') + fmt(CampHistory.round(Math.abs(c)));
     // расстояние точно, до метра (Вадим, 14.11: «1,3» вместо 1250 м — нельзя округлять); нули в конце не пишем
     const stKm = v => fmt(+(+v).toFixed(3));
     // плавание — в метрах, остальное — в км до метра
@@ -4481,7 +4490,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
     }
     // Главный экран под полноэкранными окнами (витрина, монета, гора, истории) не видно: его SVG-анимации
     // и шёлк стоят. Иначе телефон каждый кадр пересобирал картинку вместе со слоями монеты (Вадим, 24.10)
-    const COVER = { on: false, ids: ['achScreen', 'coinView', 'mtView', 'story', 'recScreen'], sel: '#achScreen.open, #coinView.open, #mtView.open, #story.open, #recScreen.open' };
+    const COVER = { on: false, ids: ['achScreen', 'coinView', 'mtView', 'story'], sel: '#achScreen.open, #coinView.open, #mtView.open, #story.open' };
     function coverCheck() {
       const on = !!document.querySelector(COVER.sel);
       if (on === COVER.on) return;
@@ -4845,7 +4854,6 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       const rest = workouts - sp.reduce((a, [, s]) => a + s.n, 0) - ((dist && dist.plain) || 0);
       if (rest > 0) { tiles.push(`<div class="st-tile unk">${stIcon('q')}<div class="v">${rest}<small>${plural(rest, 'раз', 'раза', 'раз')}</small></div><div class="l">Вид не указан</div></div>`); }
       const km = dist && dist.km;
-      tiles.push(`<div class="st-tile tot${tiles.length % 2 ? '' : ' wide'}"><p class="st-k">Всего</p><div class="v">${km ? `${stKm(km)}<small>км</small>` : workouts}</div><div class="l">${km ? stWord(workouts, 'тренировка', 'тренировки', 'тренировок') : plural(workouts, 'тренировка', 'тренировки', 'тренировок')}</div></div>`);
       return `<div class="st-tiles">${tiles.join('')}</div>`;
     }
     // карточка одной тренировки (с октября; вид — 13.11 по макету «Карточки тренировок»):
@@ -4860,8 +4868,8 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
     const wcKm = v => stKm(v);
     function stWoCard(w) {
       const sp = String(w.sport || '').toLowerCase(), known = sp && sp !== 'тренировка';
-      const m = known ? stSport(sp) : { c: '#B9C2CC', ic: 'q' }, d = new Date(w.at);
-      const when = isNaN(d) ? '' : `${ST_DAYS[(d.getDay() + 6) % 7].toLowerCase()}, ${d.getDate()} ${ST_GEN[d.getMonth()].slice(0, 3)} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const m = known ? stSport(sp) : { c: '#B9C2CC', ic: 'q' }, d = new Date(Date.parse(w.at)+7*3600000);
+      const when = isNaN(d) ? '' : `${ST_DAYS[(d.getUTCDay() + 6) % 7].toLowerCase()}, ${d.getUTCDate()} ${ST_GEN[d.getUTCMonth()].slice(0, 3)} · ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
       const has = k => w[k] != null && w[k] !== '' && w[k] !== 0;
       const swim = /^плав/.test(sp), bike = /^вело/.test(sp), stairs = /лестниц/.test(sp), dist = /^(бег|ходьб|прогул|лыж)/.test(sp);
       let pace = has('pace') ? String(w.pace) : '', p100 = has('pace100') ? String(w.pace100) : '';
@@ -5194,14 +5202,14 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       else { stGo(ST.i, false); $('stPage').scrollTop = top; }
       if (ST.posterOn) { const el = $('stPoster'), bar = $('stPosterBar'), wd = bar && bar.style.width; el.innerHTML = stPosterHtml(ST.views[ST.i], b); stFitHuge(el); if (wd) $('stPosterBar').style.width = wd; const sc = el.querySelector('.st-chart'); if (sc) sc.classList.add('go'); silkStart(el); sc && sc.querySelectorAll('.silk').forEach(g => g.__t0 -= 2000); }
     }
-    function openStory() {
+    function openStory(ym,focusKey) {
       const u = globalData[activeUserId];
       if (!u) return;
       safeHaptic('light');
       ST.u = u; ST.srv = null; ST.prev = null; ST.i = 0; ST.drawn = null;
-      const b = stBuild(u), pm = new Date(b.y, b.m, 0);
+      const b = stBuild(u,ym), pm = new Date(b.y, b.m, 0);
       // что уже загружено в фоне — сразу в карточки, без «…»
-      const fCur = stFetch(u, stYm(b)), fPrev = b.weeks.length <= 1 ? stFetch(u, stYm({ y: pm.getFullYear(), m: pm.getMonth() })) : null;
+      const fCur = stFetch(u, stYm(b)), fPrev = !ym && b.weeks.length <= 1 ? stFetch(u, stYm({ y: pm.getFullYear(), m: pm.getMonth() })) : null;
       ST.srv = fCur.j || fCur.s || null;
       if (fPrev) ST.prev = fPrev.j || fPrev.s || null;
       ST.views = stViews(u, b);
@@ -5209,12 +5217,16 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       $('story').classList.add('open'); $('story').setAttribute('aria-hidden', 'false');
       // начинаем с самой свежей недели (с яркой обложкой); месяц закончился — с его итога
       ST.i = b.ended || !b.weeks.length ? Math.min(b.weeks.length, ST.views.length - 1) : b.weeks.length - 1;
+      if(focusKey && ST.views.some(v=>v.id===focusKey)) ST.i=ST.views.findIndex(v=>v.id===focusKey);
+      if(!ST.views.length){closeStory();return;}
       stGo(ST.i);
       stPoster(ST.views[ST.i], b);
       navPush(closeStory);
-      try { localStorage.setItem(stSeenKey(u), '1'); } catch (e) {}
-      $('storyRing').classList.add('seen');
-      const rs = $('storyRing').querySelector('.ring-silk'); if (rs) rs.remove();
+      if(!ym || ym===stYm(storyMonth())) {
+        try { localStorage.setItem(stSeenKey(u), '1'); } catch (e) {}
+        $('storyRing').classList.add('seen');
+        const rs = $('storyRing').querySelector('.ring-silk'); if (rs) rs.remove();
+      }
       // сон, тренировки, километры и тексты тренера; первую неделю месяца — ещё итог прошлого
       const req = ++ST.req;
       // прошлый месяц закончился неделю назад — пока в новом месяце одна неделя
@@ -6100,13 +6112,14 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
         clearTimeout(expeditionTimer);
         try {
           const subset=Object.values(globalData).map(({name,start,target,entries})=>({
-            name,start,target,entries:(entries||[]).map(({weight,timestamp})=>({weight,timestamp}))
+            name,start,target,entries:CampHistory.daily(entries,CampHistory.day(Date.now())).map(({weight,timestamp})=>({weight,timestamp}))
           }));
           if (!f.contentWindow.initExpedition?.(subset,leaveExpedition,fallback)) fallback();
         } catch {fallback();}
       };
       f.onerror=fallback;
-      f.src='./vershina20/index.html?v=25';
+      f.allow='web-share';
+      f.src='./vershina20/index.html?v=27';
       navPush(backExpedition);
       expeditionTimer=setTimeout(fallback,16000);
       f.id='expeditionFrame';
@@ -6239,7 +6252,8 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
     function coinBack(m, anim) {
       const u = globalData[activeUserId];
       const until = m.date ? new Date(m.date + 'T23:59:59').getTime() : Infinity;
-      const pts = u.entries.filter(e => e.timestamp <= until).map(e => e.weight);
+      const joint = m.key?.startsWith('together_');
+      const pts = joint ? [] : u.entries.filter(e => e.timestamp <= until).map(e => e.weight);
       let curve = '';
       if (pts.length > 1) {
         const lo = Math.min(...pts), hi = Math.max(...pts), span = Math.max(0.5, hi - lo);
@@ -6247,11 +6261,12 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
         curve = `<path d="${xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
                  <circle cx="${xy[xy.length - 1][0]}" cy="${xy[xy.length - 1][1]}" r="6"/>`;
       }
-      const title = `<text x="120" y="70" text-anchor="middle" font-size="20" stroke-width="0" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700">${m.title}</text>`;
+      if(joint)curve='<path d="M56 134L94 90L123 123L149 95L184 134ZM86 101L95 106L104 101M141 105L150 110L158 105" fill="none" stroke-width="5" stroke-linejoin="round"/>';
+      const title = `<text x="120" y="70" text-anchor="middle" font-size="${joint?15:20}" stroke-width="0" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700">${m.title}</text>`;
       // оборот в тех же цветах, что лицо: тот же ободок (у главных — золотые лучи), то же поле
       const { art, cut, paint, ...face } = medalOpts(m);
       return MedalB.medal(Object.assign(face, { label: 'оборот', artKey: '', art: title + curve,
-        big: dayMonth(m.date), caption: (u.medals.owner || u.name || '').toUpperCase(), band: false }), !!anim);
+        big: dayMonth(m.date), caption: joint ? 'ВДВОЁМ' : (u.medals?.owner || u.name || '').toUpperCase(), band: false }), !!anim);
     }
 
     const C = { scale: 1, landed: null, angle: 0, vel: 0, tilt: 0, dragging: false, lastX: 0, startY: 0, lastT: 0, mode: 'idle', tween: null, base: 0, idleT0: 0, raf: 0, sheens: [], glints: [], anims: [], plan: null, open: false, zoom: 1 };
@@ -6947,6 +6962,8 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       $('sheetBack').classList.remove('open');
       const sh = $('sheet');
       sh.classList.remove('open');
+      $('sheetExtras').replaceChildren();
+      sh.scrollTop=0;
       sh.style.transform = '';
       navForget(closeMedalSheet);
     }
@@ -6959,7 +6976,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
         sh.addEventListener('touchstart', e => {
           const list = $('sList');
           dy = 0;
-          if (list.contains(e.target) && list.scrollHeight > list.clientHeight) { y0 = null; return; }
+          if (sh.scrollTop>0 || e.target.closest('#sheetExtras') || (list.contains(e.target) && list.scrollHeight > list.clientHeight)) { y0 = null; return; }
           y0 = e.touches[0].clientY;
           sh.style.transition = 'none';
         }, { passive: true });
@@ -6987,17 +7004,15 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
     // свежий рекорд — поставлен за последние 7 дней (Вадим, 14.11: «если рекорд обновлён — звёздочку»)
     const REC_STAR = '<i class="rec-star" aria-label="новый рекорд"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg></i>';
     const recNew = d => { const [y, m, dd] = String(d).split('-').map(Number); if (!y || !m || !dd) return false;
-      const days = (Date.now() - new Date(y, m - 1, dd).getTime()) / 864e5; return days > -1 && days < 7; };
+      const days = CampHistory.day(Date.now()) - Date.UTC(y,m-1,dd)/864e5; return days > -1 && days < 7; };
     function recCard(r, i) {
       const m = stSport(r.sport);
       let fresh = 0;
       // плавание: дистанция появляется, когда её проплыли (Вадим, 14.11), пустых «ещё нет» не показываем
       const swim = /^плав/i.test(r.sport);
       const cells = (r.dist || []).map((x, j) => { const nw = x.sec && recNew(x.d); fresh += nw ? 1 : 0;
-        if (!x.sec && swim) return '';
-        return x.sec
-        ? `<button class="rec-c${nw ? ' new' : ''}" data-i="${i}" data-j="${j}">${nw ? REC_STAR : ''}<span class="k">${recKm(x.km, r.sport)}</span><span class="v">${recT(x.sec)}</span><span class="d">${recDay(x.d)}</span></button>`
-        : `<div class="rec-c no"><span class="k">${recKm(x.km, r.sport)}</span><span class="v">ещё нет</span></div>`; }).join('');
+        if (!x.sec) return '';
+        return `<button class="rec-c${nw ? ' new' : ''}" data-i="${i}" data-j="${j}">${nw ? REC_STAR : ''}<span class="k">${recKm(x.km, r.sport)}</span><span class="v">${!x.split && x.from?.km>x.km+.005 ? "≈ " : ""}${recT(x.sec)}</span><span class="d">${recDay(x.d)}</span></button>`; }).join('');
       const more = [];
       if (r.longKm) more.push(['Самая длинная', `${stDist(r.sport, r.longKm.km)[0]}<small>${stDist(r.sport, r.longKm.km)[1]}</small>`, r.longKm.d]);
       if (r.longMin) more.push(['Самая долгая', stMin(r.longMin.min).replace(/ (ч|мин)/g, '<small>$1</small>'), r.longMin.d]);
@@ -7008,36 +7023,11 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       return `<section class="rec-card" style="--c:${m.c};--c1:${wcMix(m.c, 'w', .32)};--c2:${wcMix(m.c, 'b', .08)}">${WC_SILK}
         <div class="rec-head">${stIcon(m.ic, '')}<b>${esc(stCap(r.sport))}</b>${fresh ? `<span class="nw">★ ${fresh === 1 ? 'новый' : fresh + ' новых'}</span>` : ''}<small>${stWord(r.n, ...ST_W)}</small></div>
         ${cells ? `<div class="rec-dist">${cells}</div>` : ''}
+        <div class="rec-src" aria-live="polite"></div>
         ${more.length ? `<div class="rec-more">${more.map(([k, v, d]) => `<div><div class="k">${k}</div><div class="v">${v}${recNew(d) ? REC_STAR : ''}</div><div class="d">${recDay(d)}</div></div>`).join('')}</div>` : ''}
-        <p class="rec-src"></p></section>`;
+        ${!swim && r.dist?.some(x=>!x.sec)?'<details class="other-dist"><summary>Другие дистанции</summary>'+r.dist.filter(x=>!x.sec).map(x=>recKm(x.km,r.sport)).join(' · ')+' · пока нет времени</details>':''}</section>`;
     }
-    function openRecords() {
-      const u = globalData[activeUserId];
-      if (!u || !u.records || !u.records.length) return;
-      safeHaptic('light');
-      $('recWho').textContent = u.name || '';
-      const list = $('recList');
-      list.innerHTML = u.records.map(recCard).join('');
-      list.onclick = e => {
-        const c = e.target.closest('.rec-c[data-j]'); if (!c) return;
-        const card = c.closest('.rec-card'), on = !c.classList.contains('on');
-        card.querySelectorAll('.rec-c.on').forEach(x => x.classList.remove('on'));
-        const src = card.querySelector('.rec-src');
-        if (!on) { src.textContent = ''; return; }
-        safeHaptic('light');
-        c.classList.add('on');
-        const r = u.records[+c.dataset.i], x = r.dist[+c.dataset.j], f = x.from, swim = /^плав/.test(r.sport);
-        const pace = swim ? `${recT(f.min * 6 / f.km)} /100 м` : /^вело/.test(r.sport) ? `${fmt(Math.round(f.km / f.min * 600) / 10)} км/ч` : `${recT(f.min * 60 / f.km)} /км`;
-        src.textContent = x.split ? `Лучшие ${recKm(x.km, r.sport)} подряд по отрезкам с часов. Тренировка ${recDay(x.d)}: ${recKm(f.km, r.sport)} за ${stMin(f.min)}.`
-          : `Из тренировки ${recDay(x.d)}: ${recKm(f.km, r.sport)} за ${stMin(f.min)}` + (f.km > x.km * 1.05 ? `. Средний ${/^вело/.test(r.sport) ? 'ход' : 'темп'} ${pace}, на ${recKm(x.km, r.sport)} это ${recT(x.sec)}.` : '.');
-        if (c.classList.contains('new')) openRecFlash(r, x, src.textContent);
-      };
-      $('recScreen').scrollTop = 0;
-      $('recScreen').classList.add('open');
-      Camp.syncNav();
-      navPush(closeRecords);
-    }
-    // сцена свежего рекорда: нажал на плитку со звёздочкой (Вадим, 14.11)
+    // Sport and the journal share the same activity cards.
     function openRecFlash(r, x, from) {
       const m = stSport(r.sport), el = $('recFlash');
       el.style.setProperty('--rc', m.c);
@@ -7057,13 +7047,6 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       el.classList.remove('open'); $('confetti').innerHTML = '';
       navForget(closeRecFlash);
     }
-    function closeRecords() {
-      closeRecFlash();
-      $('recScreen').classList.remove('open');
-      Camp.syncNav();
-      navForget(closeRecords);
-    }
-
     // Плашки «Тренировки за неделю» и «Серия»: считает сервер (как для медалей).
     // Если сервер ещё старый — серию считаем здесь по замерам, тренировки не показываем.
     function renderStats(u, fallbackStreak) {
@@ -7073,24 +7056,6 @@ void main(){vec2 uv=gl_FragCoord.xy/R; vec3 b=texture2D(FB,uv).rgb, g=vec3(0.);
       $('streakUnit').textContent = ' ' + plural(streak, 'день', 'дня', 'дней');
       $('woWeek').textContent = st?.workoutsWeek ?? '—';
       $('woWeek').nextElementSibling.classList.toggle('hidden', st?.workoutsWeek == null);
-    }
-
-    function explainWorkouts() {
-      const u = globalData[activeUserId];
-      const st = u && u.medals && u.medals.stats;
-      safeHaptic('light');
-      $('sTitle').textContent = 'Тренировки за неделю';
-      $('sDesc').textContent = 'Сколько тренировок на этой неделе, считая с понедельника.';
-      const n = st?.workoutsWeek ?? 0;
-      $('sLane').parentElement.classList.remove('hidden');
-      $('sLane').style.width = Math.min(100, Math.round(n / 3 * 100)) + '%';
-      $('sList').innerHTML = `<dt>На этой неделе</dt><dd>${st?.workoutsWeek ?? '—'}</dd><dt>Ориентир</dt><dd class="need">3 в неделю</dd>` +
-        (st?.workoutsTotal != null ? `<dt>Всего</dt><dd>${st.workoutsTotal}</dd>` : '');
-      $('sNote').textContent = '3 тренировки за неделю — это «Активная неделя», за такие недели идут медали.';
-      $('sNote').classList.remove('hidden');
-      $('sheetBack').classList.add('open');
-      $('sheet').classList.add('open');
-      navPush(closeMedalSheet);
     }
 
     // Цель взята: один раз на человека и цель пряди слетаются на цифру веса и растворяются в ней

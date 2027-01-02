@@ -70,6 +70,15 @@ function size(){
  A.resize(ratio)
  ctx.setTransform(w/A.W,0,0,w/A.W,0,0)
 }
+let lightChange=null
+function priorLight(){
+ if(!lightChange)return null
+ const u=(performance.now()-lightChange.start)/2300
+ if(u>=1||reduce.matches||mode==='hidden'){
+   lightChange.map.width=1;lightChange=null;return null
+ }
+ return {map:lightChange.map,alpha:1-u*u*(3-2*u)}
+}
 async function set(s,e){
  const name=s+'-'+e.map(x=>Math.round(x*30)).join(':')
  if(name===style&&art){nonce++;inflight="";return}
@@ -99,7 +108,12 @@ async function set(s,e){
  theme={season,env,people:Brothers.prepare(tiles,make,s,e),vapor:retired?.vapor,masks}
  document.documentElement.style.setProperty('--map','url(altai-map-'+s+'.webp?v=7)')
  document.documentElement.dataset.season=s
- if(old)old.width=1
+ if(lightChange){lightChange.map.width=1;lightChange=null}
+ if(old){
+   if(!reduce.matches&&retired?.season===s&&mode!=='hidden'&&!motion&&!moment&&!document.hidden)
+     lightChange={map:old,start:performance.now()}
+   else old.width=1
+ }
  if(retired){
    retired.people.cache.clear()
    for(const mask of retired.masks)if(mask.tile)mask.tile.width=1
@@ -513,7 +527,7 @@ function paint(){
  const then=performance.now()
  const mix=mode==='sim'&&slideFrom?.x&&lastChanged.includes(slideAt)?ease(saturate((clock-slideAt-.43)/.33)):1
  const visible=sceneCut?.visible||flightShot?.visible||lastChanged.map(t=>mode!=='sim'||noMotion?1:mix*ease(saturate((clock-t-.04)/.21)))
- A.draw(ctx,art,scene,{...theme,mode,visible,drift,feature:sceneCut?.feature||preview?.feature,trackAge:clock-trackingAt,nightOffset,motion:flightShot,meeting:flightShot?.meeting,only:sceneCut?sceneCut.only:(mode==='sim'&&soloFocus?tracked:null),watch:watched,attention:scaled,sceneTime:clock-lensAt,still:noMotion,t:clock,quality:low?.43:.69,record,event},Ridge.paint)
+ A.draw(ctx,art,scene,{...theme,mode,visible,drift,prior:priorLight(),feature:sceneCut?.feature||preview?.feature,trackAge:clock-trackingAt,nightOffset,motion:flightShot,meeting:flightShot?.meeting,only:sceneCut?sceneCut.only:(mode==='sim'&&soloFocus?tracked:null),watch:watched,attention:scaled,sceneTime:clock-lensAt,still:noMotion,t:clock,quality:low?.43:.69,record,event},Ridge.paint)
  const elapsed=performance.now()-then
  if(!low){
    slow=elapsed>21?slow+1:Math.max(0,slow-.25)

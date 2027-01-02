@@ -1,12 +1,13 @@
 // The same trail and the same album run inside the preview and the Telegram view.
 const Field=(()=>{
  const {date,fmt,left,names}=Expedition
+ function remaining(g){return g<1000||g%100===0?left(g):'≈ '+(g/1000).toLocaleString('ru-RU',{maximumFractionDigits:1})+' кг'}
  function home(d,real=false){
   return `<div class="home climb20"><div class="hill">
   ${btn('atlas','','hit','aria-label="Рассмотреть склон"')}
-  <div class="line topline">${real?circle('exit','left','Вернуться в лагерь','glass'):''}${btn('climate',weatherText(),'weather glass pill','id="weather"')+btn(real?'itinerary':'go:route',icon('map',17,'gold')+'Маршрут','pill glass mapPill')}</div>
-  ${circle(real?'compare':'free',real?'repeat':'expand',real?'Повторить движение после замера':'Свободный обзор горы','simOpen glass')}
-  ${btn('pathbook',icon('book',17,'gold')+'Альбом','pill glass walkLink')+btn(real?'free':'browse',real?icon('expand',15)+'Карта':icon('trail',16)+'Сцены','pill glass dailyLink')}
+  <div class="line topline">${real?circle('exit','left','Вернуться в лагерь','glass'):''}${btn('climate',weatherText(),'weather glass pill','id="weather"')+(real?'':btn('go:route',icon('map',17,'gold')+'Маршрут','pill glass mapPill'))}</div>
+  ${real?(d.before.some((p,i)=>p!==d.pair[i])?btn('compare',icon('repeat',18)+'<span>Повтор</span>','simOpen glass pill','aria-label="Повторить последний ход"'):''):circle('free','expand','Свободный обзор горы','simOpen glass')}
+  ${btn('pathbook',icon('book',17,'gold')+'Альбом','pill glass walkLink')+btn(real?'free':'browse',real?icon('expand',15)+'Обзор':icon('trail',16)+'Сцены','pill glass dailyLink')}
   <div id="arrivalNote" hidden aria-live="polite"></div><div class="lensLabel" hidden></div></div>
   <div class="homefoot">
   <div class="people">${d.owners.map(a=>{
@@ -15,14 +16,14 @@ const Field=(()=>{
     <svg class="silk" viewBox="0 0 200 140" aria-hidden="true"><path d="M-15 148C60 66 122 131 212 15"/><path d="M-12 157C68 69 118 140 212 23"/><path d="M-10 166C72 73 123 143 210 33"/></svg>
     ${btn(real?'track:'+i:'person:'+i,`<span class="line identity"><b class="row"><span>${a.name}</span>${more}</b><b class="color">${a.last.p}%</b></span>
       <span class="scale" aria-hidden="true">${bar(a.last.p)}${n?'<i style="left:'+n.p+'%"></i>':''}</span>`,'walker',real?'aria-label="Показать на карте · '+a.name+' · '+a.last.p+'%"':'')}
-    ${btn(n?'stamp:'+n.index:'pathbook',n?`<span>${n.name}</span><b>До точки ${left(a.need(n.p))} ${icon('more',13)}</b>`:'<b class="good">Вершина взята '+more+'</b>','nextWalk')}
+    ${btn(n?'stamp:'+n.index+(real?':'+i:''):'pathbook',n?`<span>${n.name}</span><b>Ещё ${remaining(a.need(n.p))} ${icon('more',13)}</b>`:'<b class="good">Вершина взята '+more+'</b>','nextWalk')}
     </div>`
   }).join('')}</div>
   </div></div>`
  }
  function explore(d){
    return `<div class="fieldMap"><div class="canvasTouch" aria-label="Двигай карту пальцем, масштаб меняется двумя пальцами"></div>
-    <div class="line topline">${circle('back','left','Назад','glass')+btn('pathbook',icon('book',17,'gold')+'Альбом','glass pill')+btn('climate',weatherText(),'weather glass pill','id="weather"')}</div>
+    <div class="line topline">${circle('back','left','Назад','glass')}</div>
     <div class="lensTools">${circle('grow','zoom','Ближе','glass')+circle('shrink','minus','Дальше','glass')+circle('summit','flag','Вершина','glass')+circle('base','mount','Начало','glass')}</div>
     <div class="followChips">${d.owners.map(a=>btn('track:'+a.id,dot(a.id)+a.name+' '+a.last.p+'%','player'+a.id)).join('')}${btn('track:-1','Оба')}</div>
    </div>`
@@ -70,35 +71,38 @@ const Field=(()=>{
  }
  function owner(s){return s.both?'Вместе':s.when?names[s.first[0]?0:1]:'Впереди'}
  function book(d,filter=0){
-  const done=d.stops.filter(s=>s.when).sort((a,b)=>b.when-a.when||b.p-a.p)
-  const items=filter===1?done.filter(s=>s.both):filter===2?d.stops.filter(s=>!s.both):[...done,...d.stops.filter(s=>!s.when)]
-  return page(`${back('Альбом подъёма')}<div class="albumHeading"><div>${caps('Общий маршрут')}<h1>Вместе на горе</h1></div><b>${d.together}<small> / 36</small></b></div>
-   ${seg(['Все','Вместе','Впереди'],filter,'booktab')}
+  const items=d.stops.filter(s=>filter===1?s.both:filter===2?s.when&&!s.both:filter===3?!s.when:true)
+  return page(`<div class="bookHeader">${back('Альбом')}<div class="albumHeading"><h2>Открыли вместе</h2><b>${d.together}<small> / ${d.stops.length}</small></b></div>
+   ${seg(['Все','Вместе','Дошёл один','Закрыты'],filter,'booktab','bookTabs')}</div>
    <div class="bookGrid">${items.map(s=>btn('stamp:'+s.index,
     `<span class="proof ${s.when?'':'unseen'}">${s.when?'<canvas width="504" height="375" data-photo="'+s.index+'"></canvas>':icon('lock',22)}<b>${s.p}%</b>${mark(s)}</span>
     <span class="proofName"><b>${s.name}</b><small>${s.when?owner(s)+' · '+date(s.when).replace(/\s\d{4}.*/,''):'Ещё не открыто'}</small></span>`,'proofCard')).join('')}</div>
-   ${!items.length?'<p class="soft">'+(filter===2?'Все встречи в альбоме.':'Первый общий снимок появится, когда вы оба дойдёте до одной остановки.')+'</p>':''}
+   ${!items.length?'<p class="soft">'+(['Нет точек','Общий снимок появится, когда оба дойдут до одной точки.','Пока нет точек, куда дошёл только один из вас.','Все точки открыты.'][filter])+'</p>':''}
    <small>Даты взяты из замеров. На иллюстрациях показан выбранный сезон.</small>`)
  }
 
- function stamp(d,i,role=-1){
+ function stamp(d,i,role=-1,wanted=-1,fromBook=false){
   const s=d.stops[i]
   if(!s)return book(d)
   if(role<0&&!s.both)role=s.first[0]?0:1
+  const person=d.owners[wanted]
+  const goalHint=person&&!s.first[wanted]?'<p class="personal player'+wanted+'">'+dot(wanted)+'<b>'+person.name+' · следующая точка</b></p>':''
+  const step=(j,k,t)=>btn('older:'+j,icon(k),'round glass','aria-label="'+t+'" '+(d.stops[i+j]?'':'disabled'))
   const met=role<0?s.when:s.first[role]?.ms
   const note=(s.o&&Trail.situation(s.o,nowData().e))||['Огонь у лесной избы.','Слышен гул водопада.','Подвесной мост позади.','Тёплый чай в приюте.','Дальше тропа идёт по гребню.','Весь путь за спиной.'][s.j]
   return page(`${back('Точка '+(i+1)+' из 36')}
     <div class="frameView">${s.when?'<canvas width="840" height="814" data-photo="'+i+'" data-role="'+role+'"></canvas>':'<div class="unseen" style="background-position:center '+(Altai.spot(s.p).y/2172)*100+'%">'+icon('lock',32)+'</div>'}
+    ${s.when?btn('card:'+i+':'+role,icon('photo',18)+'Открытка','saveCard'):''}
     ${mark(s)}<div class="line"><b>${s.p}%</b><span>${s.when?(role<0?'Вместе':names[role])+' · '+date(met):'Впереди'}</span></div></div>
-    <div class="line">${circle('older:-1','left','Ниже','glass')}<h2>${s.name}</h2>${circle('older:1','more','Выше','glass')}</div>
-    <p class="soft">${note}</p>
-    ${s.when?'<div class="seg">'+[0,1,-1].map(r=>btn('personShot:'+r,r<0?'Вместе':dot(r)+names[r],r===role?'on':'', (r<0?s.both:s.first[r])?'':'disabled')).join('')+'</div>':''}
+    <div class="line">${step(-1,'left','Предыдущая точка')}<h2>${s.name}</h2>${step(1,'more','Следующая точка')}</div>
+    ${goalHint}<p class="soft">${note}</p>
+    ${s.both?'<div class="seg">'+[0,1,-1].map(r=>btn('personShot:'+r,r<0?'Вместе':dot(r)+names[r],r===role?'on':'', (r<0?s.both:s.first[r])?'':'disabled')).join('')+'</div>':''}
     <div class="card rows">${d.owners.map(a=>{
       const e=s.first[a.id]
-      return '<div class="row player'+a.id+'">'+dot(a.id)+'<div class="col grow"><b>'+a.name+'</b><small>'+(e?date(e.ms):'До этой точки')+'</small></div><b class="color">'+(e?fmt(e.g)+' кг':left(a.need(s.p)))+'</b></div>'
+      return '<div class="row player'+a.id+'">'+dot(a.id)+'<div class="col grow"><b>'+a.name+(e?' · '+date(e.ms):'')+'</b><small>'+(e?'Вес при открытии':'Осталось до точки')+'</small></div><b class="color">'+(e?fmt(e.g)+' кг':left(a.need(s.p)))+'</b></div>'
     }).join('')}</div>
     ${s.when?btn('reunion:'+i+':'+role,icon('play',17)+(role<0?'Вспомнить встречу':'Посмотреть привал'),'action primary'):''}
-    ${btn('pathbook',icon('book',20)+'Все снимки','action')}`)
+    ${btn(fromBook?'back':'pathbook',icon('book',20)+(fromBook?'Назад к списку':'Все точки'),'action')}`)
  }
  // Reattach the actual painted canvas before the browser can show a frame.
  // Retain at most 36 small pictures and three full-size portraits.
@@ -118,6 +122,7 @@ const Field=(()=>{
          // A solo stop can become shared when the second hiker arrives.
          for(const id of [-1,0,1])cache.delete(p+'/'+id)
        }else if(cache.size>=3)cache.delete(cache.keys().next().value)
+       c.dataset.ready='1'
        cache.set(key,c)
      })
    }

@@ -5,7 +5,7 @@
 body>main{padding:0;max-width:480px;height:auto;min-height:var(--tg-viewport-stable-height,100dvh)}
 #errorBox{margin-inline:20px}
 :root{--cp-nav-height:72px}
-#dashboard,#recScreen,#achScreen{
+#dashboard,#recScreen,#achScreen,#reviewPane,#sheet{
   --cp-bg:#101f30;--cp-panel:#1c3045;--cp-tabs:#102134;--cp-btn:#344a61;
   --cp-fg:#f3f6fb;--cp-soft:#b0c1d1;--cp-rule:#354b61;--cp-gold:#ffcf80;
   --cp-teal:#84e4d7;--cp-blue:#99c7fc;--cp-leaf:#cbfc66;--cp-up:#ffae98;
@@ -18,7 +18,7 @@ body>main{padding:0;max-width:480px;height:auto;min-height:var(--tg-viewport-sta
   background:var(--cp-bg);color:var(--cp-fg);padding:0 var(--cp-pad) calc(var(--cp-nav-height) + var(--cp-safe));min-height:var(--tg-viewport-stable-height,100dvh);
   display:flex;flex-direction:column;isolation:isolate;
 }
-html.light #dashboard,html.light #recScreen,html.light #achScreen{
+html.light #dashboard,html.light #recScreen,html.light #achScreen,html.light #reviewPane,html.light #sheet{
   --cp-bg:#f0f3f4;--cp-panel:#fff;--cp-tabs:#e6edf2;--cp-btn:#d9ebe9;
   --cp-fg:#132a3c;--cp-soft:#53677a;--cp-rule:#d1dee4;--cp-gold:#965317;
   --cp-teal:#0a736b;--cp-blue:#1764ad;--cp-leaf:#327748;--cp-up:#a8422c
@@ -55,23 +55,13 @@ html.light #dashboard,html.light #recScreen,html.light #achScreen{
 #islandArt{display:block;width:100%;height:100%;object-fit:contain;filter:brightness(var(--brightness,1))}
 #island.cp-missing{width:100%;height:100%;z-index:0}
 #island.cp-missing img{object-fit:cover;object-position:top;filter:brightness(.7);mask-image:linear-gradient(black 74%,transparent)}
-#island.cp-missing span,#island[data-level="0"] .cp-fire{display:none}
-.cp-fire{position:absolute;left:36%;top:61%;width:4.7%;height:7.05%;border-radius:50%;background:radial-gradient(#fff7ac,#ffa521 35%,#e55f1b58 55%,transparent 73%);box-shadow:0 0 11px 6px #ff9a3466}
-.cp-fire::before{content:'';position:absolute;inset:49% -9% 12%;background:linear-gradient(32deg,transparent 39%,#74432f 40% 59%,transparent 60%),linear-gradient(-27deg,transparent 39%,#412b24 40% 59%,transparent 60%)}
-.cp-fire::after{content:'';position:absolute;inset:-40% 9% 31%;background:radial-gradient(ellipse at bottom,#fffbd4 15%,#ffb216 55%,#ff4a00 72%);clip-path:polygon(0 76%,12% 35%,33% 55%,50% 0,74% 48%,91% 33%,100% 80%,79% 100%,22% 100%);transform-origin:bottom;animation:cpFire .65s ease-in-out infinite alternate}
-@keyframes cpFire{to{transform:scale(.88,.77) rotate(8deg)}}
-.cp-lamp{display:none;position:absolute;top:48.6%;left:43.7%;width:1.7%;height:3.9%;border:1.4px solid #7e4221;border-radius:2px;background:#fffcc1;box-shadow:0 0 3px 2px orange,0 0 11px 6px #ff972599}
-.cp-lamp::before{content:'';position:absolute;bottom:100%;left:-55%;width:210%;height:64%;background:#542d21;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.cp-lamp:nth-child(4){left:54.1%;top:46%}
-.cp-lamp:nth-child(5){left:63.6%;top:47.4%}
-#island[data-level="3"] .cp-lamp{display:block}
 #cpPrecip{position:absolute;inset:0;pointer-events:none;z-index:1;display:none}
 #campSky[data-fall=snow] #cpPrecip,#campSky[data-fall=rain] #cpPrecip{display:block}
 #cpPrecip i{position:absolute;top:-10px;width:3px;height:3px;border-radius:50%;background:white;opacity:.75;animation:cpFall var(--speed) linear infinite}
 #campSky[data-fall=rain] #cpPrecip i{width:1px;height:11px;opacity:.55;animation-duration:1s}
 @keyframes cpFall{to{transform:translate(-28px,430px)}}
-#dashboard.covered #cpPrecip i,#dashboard.covered .cp-fire::after{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){#cpPrecip i,.cp-fire::after{animation:none}}
+#dashboard.covered #cpPrecip i{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#cpPrecip i{animation:none}}
 #cpBody{margin:var(--cp-gap) 0}
 #dashboard[data-pane=camp] #cpBody{margin:9px 0 11px}
 #dashboard #userTabs{display:flex;margin:0;gap:4px;padding:4px;background:var(--cp-panel);border-radius:16px}
@@ -366,4 +356,201 @@ html.light .feed-name small .sleep svg{color:#7648a6}
   #campDate{font-size:11px;margin-top:1px}
   #campWeather,#dashboard #mtBtn{min-height:38px}
   #dashboard #mtBtn{bottom:6px;font-size:13px}
+}
+
+/* Journal, sports and reports use the same controls and typography. */
+#dashboard [hidden],#reviewPane[hidden],#achScreen [hidden],#sheetExtras:empty,#sheet dl:empty,#plotDiff:empty,#achCount:empty{display:none!important}
+#dashboard:not([data-pane=sport]) #cpSport{display:none}
+#dashboard .who-name,#awardUsers .who-name{min-height:38px}
+#cpPeriods button{height:39px;font-size:clamp(11px,3vw,14px)}
+#cpPeriods button[aria-pressed=true]{color:var(--cp-bg);background:var(--cp-teal)}
+#plotRange{font-size:12px;color:var(--cp-soft);padding:0 0 11px;text-align:left}
+#cpGraph .blank{position:absolute;inset:0;display:grid;place-items:center}
+#cpGraph[aria-disabled=true]{background:repeating-linear-gradient(0deg,transparent 0 58px,var(--cp-rule) 59px 60px);border-radius:16px}
+#cpReadings{margin-bottom:4px}
+#cpReadings #cpAverage{font:700 clamp(12px,3.35vw,15px) CampInter,sans-serif}
+#dashboard .jump-day,.option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:14px;border-radius:16px;background:var(--cp-panel);font:700 15px/1.35 CampInter,sans-serif;text-align:left;color:var(--cp-fg)}
+#dashboard .jump-day span{flex:1}
+.jump-day svg,.option svg,.round-arrow svg{width:20px;height:20px;flex:none;color:var(--cp-teal)}
+#sheet{max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;color:var(--cp-fg);background:var(--cp-bg);font-family:CampInter,sans-serif}
+#sheet h3{font:700 clamp(19px,5.5vw,25px)/1.28 CampTitle,sans-serif;letter-spacing:-.4px;padding-right:24px;color:var(--cp-teal);background:none;-webkit-text-fill-color:currentColor}
+#sheet .s-desc,#sheet dt,#sheet .s-note{color:var(--cp-soft)}
+#sheet .s-note{padding-bottom:5px}
+#sheetExit{position:absolute;right:9px;top:8px;width:40px;height:40px;font-size:25px;color:var(--cp-soft)}
+#sheetExtras{display:grid;gap:9px;margin-top:18px}
+#sheetExtras .wc{width:100%;margin:0;--num:CampNumbers,CampInter,sans-serif;--display:CampTitle,sans-serif;--text:CampInter,sans-serif}
+#sheetExtras .wc-h svg{width:22px;height:22px}
+#sheetExtras .wc-co p{max-height:none;overflow:visible}
+#sheetExtras .option:active,.option:active{opacity:.74}
+#sheetExtras .wc-co summary{min-height:37px}
+.mini-more{font:400 14px/1.5 CampInter,sans-serif;color:var(--cp-soft)}
+.mini-more summary,.other-dist summary{font-weight:700;cursor:pointer;min-height:44px;padding:12px 0}
+.mini-more p{margin:4px 0 8px}
+.mini-more ol{padding:0 0 0 22px}
+.mini-more li{padding-bottom:4px}
+.mini-more button{margin:6px 0}
+#campEmpty,.blank{font-size:15px;line-height:1.55;border-radius:16px;color:var(--cp-soft);padding:24px 16px;background:var(--cp-panel);text-align:center;margin:15px 0}
+#campEmpty{font-weight:700;color:var(--cp-fg)}
+.empty-days{display:grid;gap:4px}
+.empty-days button{font-size:13px;font-weight:400;color:var(--cp-soft)}
+#cpSport{--num:CampNumbers,CampInter,sans-serif;--text:CampInter,sans-serif;--display:CampTitle,sans-serif}
+#cpSport .journal-switch{gap:26px;margin-top:9px}
+#cpSport .journal-switch button{font-size:16px}
+.range-head,#reviewPane header{display:flex;align-items:center;gap:9px;margin:17px 0}
+#dashboard .range-head h2,#reviewPane .range-head h3{flex:1;font:700 clamp(17px,5vw,21px)/1.2 CampTitle,sans-serif;letter-spacing:-.45px}
+.round-arrow{background:var(--cp-panel);border-radius:14px;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--cp-rule);flex:none}
+.round-arrow:disabled{opacity:.32}
+.round-arrow svg{color:currentColor}
+.sport-hero,.results-hero,.next-medal{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#acdeff,#68abfb);color:#0d2032;display:flex;gap:5px;align-items:center;justify-content:space-between;min-height:104px;padding:17px;border-radius:21px}
+.sport-hero span,.results-hero span,.review-stats span{display:block;font:700 clamp(11px,3.1vw,13.4px)/1.3 CampInter,sans-serif}
+.sport-hero b,.results-hero strong{display:block;white-space:nowrap;margin-top:4px;font:700 clamp(25px,8.2vw,37px)/1.1 CampNumbers,CampInter,sans-serif;letter-spacing:-.6px}
+.sport-hero small,.results-hero small{font:700 14px CampInter,sans-serif;letter-spacing:-.3px}
+.sport-hero .wc-silk,.results-hero .wc-silk,.next-medal .wc-silk{position:absolute;right:0;bottom:-16px;width:72%;z-index:-1;opacity:.8}
+.sport-hero .wc-silk path,.results-hero .wc-silk path,.next-medal .wc-silk path{fill:none;stroke:white}
+.week-tag{font:700 15px CampTitle,sans-serif;padding:19px 0 4px;letter-spacing:-.15px;color:var(--cp-soft)}
+.sport-row{display:flex;width:100%;gap:11px;align-items:center;padding:15px 0;text-align:left;border-bottom:1px solid var(--cp-rule)}
+.sport-row i{width:46px;height:46px;display:grid;place-items:center;background:var(--swatch);color:#152536;border-radius:15px;flex:none}
+.sport-row i svg{width:28px;height:28px}
+.sport-row span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.23}
+.sport-row b{font:700 16px CampTitle,sans-serif}
+.sport-row>svg{width:16px;color:var(--cp-soft)}
+.sport-row strong{font:700 17px CampInter,sans-serif;text-align:right}
+.sport-row small{display:block;font:400 clamp(11px,2.9vw,13px)/1.4 CampInter,sans-serif;color:var(--cp-soft);margin-top:4px}
+.sync-note{font-size:12px;color:var(--cp-soft);line-height:1.5;margin:12px 0 0}
+.this-week{color:var(--cp-teal);padding:0 0 12px}
+#recList .rec-c .v{font-size:clamp(19px,5.3vw,25px)}
+#recList .rec-src{line-height:1.55;font-size:14px}
+#recList .rec-open{display:block;font-weight:700;text-decoration:underline;min-height:40px;margin-top:3px}
+#recList .other-dist{font-size:13px;line-height:1.5;border-top:1px solid #14233730;margin-top:12px}
+#recList .other-dist summary{min-height:35px;padding:9px 0 4px}
+#recFlash .rf-d{max-width:min(320px,82vw);font:400 15px/1.45 CampInter,sans-serif}
+#recFlash{background:#071221ef}
+#recFlash .rf-v{font-family:CampNumbers,CampInter,sans-serif}
+#awardUsers{display:flex;margin-top:14px;gap:4px;background:var(--cp-panel);padding:4px;border-radius:16px}
+#awardUsers .who-name{flex:1;border-radius:12px;font:700 14px CampTitle,sans-serif;color:var(--cp-soft)}
+#awardUsers .who-name::before{content:'';display:inline-block;width:8px;height:8px;background:var(--person);margin-right:8px;border-radius:50%}
+#awardUsers .who-name.active{color:var(--cp-fg);background:var(--cp-btn)}
+.medal-focus{display:flex;gap:9px;margin-top:14px}
+.next-medal{display:flex;align-items:stretch;flex-direction:column;justify-content:space-between;flex:1;border-radius:18px;background:linear-gradient(130deg,#d9bcff,#b38af6);font:700 15px/1.28 CampTitle,sans-serif;text-align:left;padding:14px;gap:7px;min-height:96px}
+.next-medal:nth-child(2){background:linear-gradient(125deg,#b2f6ec,#72d5d0)}
+.next-medal span{font-size:12px}
+.next-medal>i{background:#13202c26;display:block;height:5px;border-radius:9px;overflow:hidden}
+.next-medal em{display:block;height:100%;background:#102131;border-radius:8px}
+.filter-strip{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;max-width:100%;padding:2px 0}
+#awardTools .filter-strip{margin:14px 0}
+.filter{white-space:nowrap;min-height:40px;padding:0 16px;border:1px solid var(--cp-rule);border-radius:15px;font:700 13.5px CampInter,sans-serif;color:var(--cp-soft)}
+.filter[aria-pressed=true]{background:var(--cp-teal);color:var(--cp-bg);border-color:transparent}
+#reviewPane{position:fixed;inset:0;z-index:34;overflow:auto;overscroll-behavior:contain;max-width:480px;margin:auto;padding:0 var(--cp-pad) calc(24px + var(--cp-safe));background:var(--cp-bg);color:var(--cp-fg);font:400 14px/1.45 CampInter,sans-serif}
+body.review-open{overflow:hidden}
+#reviewPane header{margin-top:13px}
+#reviewPane header h2{flex:1;font:700 24px CampTitle,sans-serif}
+#reviewPane header span{font-weight:700;color:var(--cp-soft)}
+.review-modes{padding:4px;background:var(--cp-panel);border-radius:15px;display:flex;gap:4px}
+.review-modes button{min-height:38px;flex:1;border-radius:11px;color:var(--cp-soft);font-weight:700}
+.review-modes button[aria-pressed=true]{background:var(--cp-btn);color:var(--cp-fg)}
+.results-hero{background:linear-gradient(122deg,#ccf784,#9ae16c);padding:18px 20px}
+.results-hero strong{font-size:clamp(27px,8.5vw,39px)}
+.coach-summary{padding:17px 17px 12px;margin:13px 0;background:var(--cp-panel);border-radius:18px}
+.coach-summary h3{font:700 17px CampTitle,sans-serif;color:var(--cp-teal)}
+.coach-summary p{margin:8px 0 4px;font-size:15px;line-height:1.55;white-space:pre-line}
+.coach-summary details{margin-top:12px;border-top:1px solid var(--cp-rule)}
+.coach-summary summary{padding-bottom:4px;min-height:32px}
+.review-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.review-stats>div{background:var(--cp-panel);padding:13px 16px;border-radius:17px}
+.review-stats span{color:var(--cp-soft);font-weight:400}
+.review-stats b{display:block;font:700 23px/1.2 CampTitle,sans-serif;letter-spacing:-.4px;margin-top:4px}
+.review-other{margin-top:14px}
+.review-progress{margin:14px auto;color:var(--cp-soft)}
+.play-summary{background:var(--cp-teal);color:var(--cp-bg)}
+.play-summary svg{color:inherit}
+@media(max-width:370px){
+ .filter{padding:0 10px;font-size:12px}
+ .sport-hero,.results-hero{padding:13px;min-height:84px}
+ .sport-hero small{font-size:11px}
+ .sport-row{gap:7px}
+ .sport-row i{width:35px;height:35px}
+ .sport-row b,.sport-row strong{font-size:14px}
+ .results-hero strong{font-size:23px}
+ #cpStats button{padding-inline:10px}
+ #cpStats button>span{font-size:13px}
+ #dashboard #cpPeriods button{font-size:11px}
+ .review-stats b{font-size:20px}
+}
+
+
+#dashboard:not([data-pane=camp]) #campEmpty{display:none}
+#plotValue.long{font-size:clamp(34px,12.5vw,56px)}
+#plotValue{min-height:clamp(52px,17.4vw,79px);display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+#cpGraph{position:relative}
+@media(max-height:690px){#plotValue{min-height:44px}#plotValue.long{font-size:34px}}
+#awardUsers button:focus:not(:focus-visible){outline:none}
+#sheetBack.open{z-index:60}
+#sheet.open{z-index:61}
+[data-pane=sport] #recList{padding-bottom:8px}
+
+/* One static seasonal landscape, one animated foreground. */
+#island canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+#island.painted #islandArt,#island:not(.legacy) #islandArt{visibility:hidden}
+#island:not(.painted) canvas{visibility:hidden}
+#island #campPlate{filter:brightness(var(--brightness,1));transition:filter 2s}
+#campLife{pointer-events:none}
+#campSky[data-light=day]{background:linear-gradient(#1b507d,#8ccbed 61%,var(--cp-bg))}
+#campSky[data-light=dusk]{background:linear-gradient(#1d385c,#dd8164 50%,#ffcca0 68%,var(--cp-bg))}
+#campSky[data-light=night]{background:radial-gradient(ellipse at 42% 70%,#39587c,transparent 71%),linear-gradient(#071427,#152845)}
+@media(prefers-reduced-motion:reduce){#island #campPlate{transition:none}}
+
+
+#cpSport .journal-switch{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px}
+#cpSport .journal-switch button{font-size:clamp(12px,3.55vw,16px);min-height:44px;padding-inline:0}
+#cpSport .filter-strip{margin-bottom:13px;position:relative}
+.stats-hero{background:linear-gradient(125deg,color-mix(in srgb,var(--swatch),white 33%),var(--swatch));padding:16px;gap:5px}
+.stats-hero b{font-size:clamp(18px,5.5vw,25px);letter-spacing:-.3px}
+.activity-chart{background:var(--cp-panel);padding:12px 12px 2px;border-radius:20px;margin-top:12px}
+.stat-switch{display:flex;justify-content:space-between;background:var(--cp-bg);padding:4px;border-radius:14px}
+.stat-switch button{flex:1;min-height:36px;color:var(--cp-soft);font:700 clamp(11px,3vw,13px) CampInter,sans-serif;padding:0 6px}
+.stat-switch [aria-pressed=true]{color:var(--cp-fg);background:var(--cp-btn);border-radius:11px}
+.stat-head,.stats-item,.stat-point{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;line-height:1.35}
+.stat-head{margin:14px 0 7px}
+.stat-head b{font:700 23px/1.3 CampTitle,sans-serif;letter-spacing:-.7px}
+.stat-head span{font-size:12px;color:var(--cp-soft)}
+.spark{position:relative;width:100%}
+.spark svg{display:block;width:100%}
+.spark input{opacity:0;position:absolute;inset:0 1.8%;height:90%;width:96.4%;margin:0;cursor:ew-resize}
+.spark:focus-within{outline:1px solid var(--cp-teal);outline-offset:2px;border-radius:8px}
+.stat-point{margin-top:7px;min-height:44px;font-weight:700;color:var(--cp-teal);border-top:1px solid var(--cp-rule);font-size:15px}
+.stats-item{padding:14px 0;font-size:15px;border-bottom:1px solid var(--cp-rule)}
+.stats-item b{margin-left:auto}
+.stat-point svg,.stats-item svg{width:18px;height:18px;color:var(--cp-soft)}
+.activity-chart .mini-more{font-size:13px;border-top:1px solid var(--cp-rule)}
+@media(max-width:360px){.stat-switch button{padding:0 3px}.stat-head b{font-size:19px}.activity-chart{padding:10px 8px 0}.stats-hero{padding:12px}}
+
+
+#dashboard #feedFilter{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;min-width:42px;margin-left:auto}
+#dashboard #feedFilter.selected{color:var(--cp-teal);font-size:12px}
+#feedFilter:not(.hidden)+#monthNow:not(.hidden){margin-left:7px}
+#cpMonth[data-mode=month] #monthNow:not(.hidden){margin-left:auto}
+#feedFilter:not([hidden]):has(+ #monthNow:not(.hidden)) span{display:none}
+#dashboard .kind-only svg{width:24px;height:24px}
+.feed-entry .feed-name b{overflow-wrap:anywhere}
+#awardTools .filter-strip{gap:4px;justify-content:space-between}
+#awardTools .filter{flex:1;padding:0 7px;font-size:clamp(11px,3vw,13.5px)}
+.recent-shelf h3,.team-awards h3{font:700 19px/1.3 CampTitle,sans-serif;letter-spacing:-.4px;margin:12px 0}
+.team-awards p{font-size:14px;line-height:1.55;color:var(--cp-soft)}
+.award-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0 19px}
+.team-awards .award-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#achScreen .award-small{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:11px 6px 12px;gap:5px;border-radius:17px;background:linear-gradient(160deg,var(--cp-btn),var(--cp-panel));color:var(--cp-fg)}
+#achScreen .award-small span{display:block;width:90%;max-width:113px;aspect-ratio:1}
+#achScreen .award-small span>*{width:100%;height:100%;display:block}
+.award-small b{font:700 13px/1.22 CampTitle,sans-serif;overflow-wrap:anywhere}
+.award-small small{margin-top:auto;color:var(--cp-soft);font:400 11px/1.35 CampInter,sans-serif}
+#awardTools .team-awards .award-small b{font-size:14px}
+#cpReadings{gap:6px;flex-wrap:wrap}
+#cpReadings #cpAverage{font-size:clamp(11px,3.2vw,14px)}
+@media(max-width:365px){
+  #cpMonth .journal-switch button{font-size:12px}
+  #cpMonth .journal-switch #showMonth{margin-left:9px}
+  #cpMonth #feedFilter{padding:0 2px}
+  #cpMonth .journal-switch #monthNow{font-size:11px}
+  #cpMonth .journal-switch #showMonth i{display:none}
+  #awardTools .filter{padding:0 4px}
 }

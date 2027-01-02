@@ -1210,6 +1210,16 @@ function wilderness(c,{t,env,quality=1,vapor,season,event,drift=0},top,bottom){
   }
   c.globalAlpha=1
  }
+ // Valley mist moves more slowly than the thin upper clouds.
+ if(vapor&&bottom>500){
+  for(const [x,y,w,alpha] of [[414,654,320,.2],[-99,1264,410,.17],[389,1698,336,.13]]){
+   if(top>y+w*.24||bottom<y-w*.24)continue
+   const tide=sin(t*(.027+wind*.009)+y)
+   c.globalAlpha=alpha*(.56+.69*over)*(1-.4*night)
+   c.drawImage(vapor,x+w*.22*tide+drift*(18+y*.019),y-w*.224,w,w*.45)
+  }
+  c.globalAlpha=1
+ }
  if(top<165&&night>.6&&over<.34){
   const u=(t+16)%23
   if(u<1){
@@ -1267,16 +1277,16 @@ function wilderness(c,{t,env,quality=1,vapor,season,event,drift=0},top,bottom){
 }
 // One staggered trail of impressions, spaced by walking distance, not by weight.
 function footprints(c,pair,theme){
- const fill=theme.env[5]?clip((theme.trackAge||0)*theme.env[5]/21):0
+ const fill=theme.env[5]?clip((theme.trackAge||0)*theme.env[5]/36):0
  if(fill===1)return
  const group=theme.members||cast(pair.length===2?pair:[pair[0],pair[0]],theme)
  const ends=pair.map(p=>points[spot(p).index].length)
- const trail=new Set()
- for(const end of ends){
-   for(let j=1;j<=10;j++){
+ const together=ends.length===2&&theme.only==null&&Math.abs(ends[1]-ends[0])<155
+ for(const [lane,end] of ends.entries()){
+   if(theme.only!=null&&pair.length>1&&lane!==theme.only)continue
+   for(let j=1;j<=13;j++){
     const step=Math.floor(end/14)-j
-    if(step<=0||trail.has(step))continue
-    trail.add(step)
+    if(step<=0)continue
     const length=step*14
     let l=0,r=points.length-1
     while(r-l>1){const mid=(l+r)>>1;if(points[mid].length>length)r=mid;else l=mid}
@@ -1284,13 +1294,13 @@ function footprints(c,pair,theme){
     if(group.some(o=>Math.hypot(a.x-o.x,(a.y-o.y)*1.6)<o.h*.36))continue
     if(a.y<200||a.y>838&&a.y<1042||a.y>1740&&a.y<1825)continue
     c.save()
-    c.globalAlpha=clip(1-j/11-fill)*.28
+    c.globalAlpha=clip(1-j/14-fill)*.52
     c.translate(a.x,a.y)
     c.rotate(Math.atan2(b.y-a.y,b.x-a.x))
     const fall=step%2?1:-1
     const scale=clip(.43+.61*a.y/2060,.47,1.08)
     c.scale(scale,scale)
-    c.translate(0,fall*(2.5+rand(step)))
+    c.translate(0,(together?(lane?5:-5):0)+fall*(2.5+rand(step+lane)))
     c.rotate(fall*(.05+.19*rand(step+21)))
     // Depressions in the path have a shaded back edge and a faint lower
     // lip. Keep them in perspective and let the existing snow show through.
@@ -1410,6 +1420,9 @@ function draw(c,img,s,theme,weather){
  c.save();c.translate(ox,oy);c.scale(z,z)
  if(ox>0){c.beginPath();c.rect(0,0,BW,BH);c.clip()}
  c.drawImage(img,0,0,BW,BH)
+ if(theme.prior?.alpha>0){
+   c.globalAlpha=theme.prior.alpha;c.drawImage(theme.prior.map,0,0,BW,BH);c.globalAlpha=1
+ }
  const top=s.cam.y-R*s.cam.w/2,bottom=s.cam.y+R*s.cam.w/2
  const levels=ownership(theme),lit=levels.map(pair=>max(...pair))
  theme={...theme,lit}
