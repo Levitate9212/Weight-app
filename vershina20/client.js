@@ -34,12 +34,12 @@ function weatherInfo(){
  let message=live.c?live.description+' · '+Math.round(live.c.temperature_2m)+'° · '+num(live.c.wind_speed_10m)+' м/с · '+Kemerovo.clock(live.c.time*1000)+(live.failed?' (из кэша)':''):live.pending?'Получаю погоду…':'Нет свежих данных. Свет и сезон по времени Кемерова.'
  return `<h2>Кемерово · ${Kemerovo.clock(Date.now())}</h2><p class="soft">${message}</p><small>${live.stage} · ${live.next} · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></small>`
 }
-function weatherSheet(){
+function weatherSheet(expanded=false){
  openSheet(`<div class="stack"><div id="meteo" class="col">${weatherInfo()}</div>
- <h3>Время года</h3>${chips(['Авто','Зима','Весна','Лето','Осень'],seasonMode,'season')}
+ <details class="decor" ${expanded||seasonMode||weatherMode?'open':''}><summary>Вид горы</summary><div class="stack"><h3>Время года</h3>${chips(['Авто','Зима','Весна','Лето','Осень'],seasonMode,'season')}
  <h3>Свет и погода</h3>${chips(['Авто','День','Закат','Ночь','Снег','Дождь','Гроза','Рассвет','Туман','Ветер'],weatherMode,'weather')}
  <p class="small">Ручной выбор действует только для просмотра горы. В режиме «Авто» у обоих одно время и погода Кемерова.</p>
- <div class="two">${btn('auto','Всё на авто','action')+btn('close','Готово','action primary')}</div></div>`,'Погода')
+ <div class="two">${btn('auto','Всё на авто','action')+btn('close','Готово','action primary')}</div></div></details></div>`,'Погода')
 }
 function showNotice(text){let n=$('#notice');n.textContent=text;n.classList.add('visible');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.classList.remove('visible'),2550)}
 let oldFocus
@@ -50,9 +50,11 @@ function openSheet(html,name){
  sheet.scrollTop=0;sheet.querySelector('button').focus({preventScroll:true})
 }
 function closeSheet(){
+ disposeCard()
  if(!veil.hidden){main.inert=false;veil.hidden=true;oldFocus?.focus?.({preventScroll:true})}
 }
 
+let wanted=-1, replayState=null, hinted=false
 let scene='home',arg=0,stack=[],data,bookFilter=0,role=-1,noticeTimer,journeyQueue,selected=-1
 let deferredSky=false,weatherMode=0,seasonMode=0,live=Kemerovo.conditions(Date.now()),symbol='snow',skyline=''
 let leave,onLegacy,watcher,initialised=false,loadTimer,themeWatcher
@@ -78,25 +80,32 @@ function syncDiary(){
 }
 window.addEventListener('pagehide',()=>{themeWatcher?.disconnect();watcher?.stop()},{once:true})
 function render(){
- closeSheet();Field.clear()
- app.classList.toggle('full',scene==='roam')
- main.innerHTML=scene==='home'?Field.home(data,true):scene==='roam'?Field.explore(data):scene==='book'?Field.book(data,bookFilter):Field.stamp(data,arg,role)
+ closeSheet();Field.clear();clearTimeout(noticeTimer);$('#notice').classList.remove('visible')
+ app.classList.toggle('full',scene==='roam'||!!replayState)
+ main.innerHTML=scene==='home'?Field.home(data,true):scene==='roam'?Field.explore(data):scene==='book'?Field.book(data,bookFilter):Field.stamp(data,arg,role,wanted,stack.at(-1)?.[0]==='book')
  main.scrollTop=0
- if(scene==='roam'){Mountain.explore(data.pair);Field.gestures()}
+ if(scene==='roam'){Mountain.explore(data.pair);Field.gestures()
+   if(!hinted){
+     try{hinted=localStorage.getItem('altai.tour.1')==='1';localStorage.setItem('altai.tour.1','1')}catch{}
+     if(!hinted)showNotice('Двигай карту пальцем, масштаб — двумя. Флаг покажет вершину.')
+     hinted=true
+   }
+ }
  else Mountain.switchTo(scene==='home'?'still':'hidden',data.pair)
  if(scene==='book'||scene==='stamp')Field.photos(data)
  if(deferredSky&&(scene==='home'||scene==='roam'))refreshSky()
  if(scene==='home')resume()
 }
-function go(name,index=0){
- if(scene!==name)stack.push([scene,arg,main.scrollTop,role,bookFilter])
- scene=name;arg=index;role=-1;render()
+function go(name,index=0,who=-1){
+ if(scene!==name)stack.push([scene,arg,main.scrollTop,role,bookFilter,wanted])
+ scene=name;arg=index;role=-1;wanted=who;render()
 }
 function backScreen(){
  if(!veil.hidden)return closeSheet()
+ if(replayState)return Mountain.finish()
  if(scene==='home')return exitTrail()
  if(!stack.length){scene='home';return render()}
- const [name,index,y,r,f]=stack.pop()
+ const [name,index,y,r,f,w]=stack.pop();wanted=w
  scene=name;arg=index;role=r;bookFilter=f;render();main.scrollTop=y
 }
 function exitTrail(legacy=false){
@@ -104,7 +113,7 @@ function exitTrail(legacy=false){
  if(legacy)onLegacy();else leave()
 }
 function resume(){
- if(!Mountain.ready||scene!=='home'||!journeyQueue?.events.length||!$('#arrivalNote')?.hidden)return
+ if(replayState||!Mountain.ready||scene!=='home'||!journeyQueue?.events.length||!$('#arrivalNote')?.hidden)return
  const e=journeyQueue.events[0]
  Field.replay(data,e.s.index,e.s.both?-1:e.who,()=>{
    journeyQueue.consume(e);journeyQueue.events.shift();resume()
@@ -128,10 +137,61 @@ function comparison(){
    note.hidden=true;note.classList.remove('comparisonNote');resume()
  },show)
 }
+paths.photo='M3 4H21V20H3ZM3 17L9 11L13 15L16 12L21 17M16 8A1 1 0 1 1 14 8A1 1 0 1 1 16 8'
+let shareURL=''
+function disposeCard(){
+ if(!shareURL)return
+ const url=shareURL;shareURL=''
+ setTimeout(()=>URL.revokeObjectURL(url),60000)
+}
+function makeCard(index,person){
+ const src=$('.frameView canvas'),stop=data.stops[index]
+ if(!src||!stop?.when||+src.dataset.role!==person||+src.dataset.photo!==index)return
+ if(!src.dataset.ready)return showNotice('Снимок ещё загружается…')
+ const date=person<0?stop.when:stop.first[person]?.ms
+ if(!date)return
+ const names=person<0?Expedition.names.join(' и '):Expedition.names[person]
+ const card=document.createElement('canvas'),g=card.getContext('2d')
+ card.width=840;card.height=1050
+ g.fillStyle='#0b1c2c';g.fillRect(0,0,840,1050)
+ g.drawImage(src,0,0,840,814)
+ const tint=g.createLinearGradient(0,635,0,814)
+ tint.addColorStop(0,'rgba(11,28,44,0)');tint.addColorStop(1,'#0b1c2c')
+ g.fillStyle=tint;g.fillRect(0,635,840,179)
+ const ink=(str,y,size,color)=>{
+   g.fillStyle=color
+   do{g.font='700 '+size--+'px Manrope, Inter, sans-serif'}while(g.measureText(str).width>748&&size>24)
+   g.fillText(str,46,y,748)
+ }
+ ink('К ВЕРШИНЕ    /    ТОЧКА '+String(index+1).padStart(2,'0')+' ИЗ '+data.stops.length,813,24,'#c8fa71')
+ ink(stop.name,898,61,'#fff')
+ ink(names+'   ·   '+Expedition.date(date),976,34,'#c0d5e7')
+ // Use the actual album portrait, never the surrounding page with personal measurements.
+ card.toBlob(blob=>{
+   if(!src.isConnected||!veil.hidden)return
+   if(!blob)return showNotice('Не удалось создать открытку')
+   const file=new File([blob],'vershina-'+(index+1)+'.png',{type:'image/png'})
+   const share={files:[file]}
+   let canShare=false
+   try{canShare=Boolean(navigator.share&&navigator.canShare?.(share))}catch{}
+   disposeCard()
+   shareURL=URL.createObjectURL(blob)
+   openSheet(`<div class="stack exportCard"><h2>Открытка</h2>
+   <img alt="Открытка с горного маршрута" src="${shareURL}">
+   <small>На телефоне можно зажать картинку и сохранить её.</small>
+   <div class="exportButtons"><a class="action primary" href="${shareURL}" download="${file.name}">Сохранить PNG</a>
+   ${canShare?'<button type="button" class="action" id="sharePicture">Поделиться</button>':''}</div></div>`,'Открытка')
+   if(canShare)$('#sharePicture').onclick=async()=>{
+     try{await navigator.share(share)}
+     catch(e){if(e.name!=='AbortError')showNotice('Сохрани открытку и отправь её из галереи')}
+   }
+ },'image/png')
+}
+
 function act(cmd,e){
  const [a,v,z]=cmd.split(':'),j=+v||0
  if(a==='back')backScreen()
- if(a==='exit')exitTrail()
+ if(a==='exit')return replayState?Mountain.finish():exitTrail()
  if(a==='compare')comparison()
  if(a==='finishScene')Mountain.finish()
  if(a==='climate')weatherSheet()
@@ -140,21 +200,27 @@ function act(cmd,e){
    if(a==='weather')weatherMode=j
    if(a==='season')seasonMode=j
    if(a==='auto')weatherMode=seasonMode=0
-   refreshSky();weatherSheet()
+   refreshSky();weatherSheet(true)
  }
- if(a==='stamp')go('stamp',j)
+ if(a==='card')return makeCard(j,+z)
+ if(a==='stamp')go('stamp',j,z===undefined?-1:Number(z))
  if(a==='booktab'&&bookFilter!==j){bookFilter=j;render()}
- if(a==='pathbook'||a==='itinerary'){
-   if(scene==='stamp'&&stack.at(-1)?.[0]==='book')return backScreen()
-   bookFilter=a==='itinerary'?2:0
+ if(a==='pathbook'){
+   bookFilter=0
    go('book')
+   const item=main.querySelector('[data-act="stamp:'+data.next?.index+'"]')
+   if(item&&item.getBoundingClientRect().bottom>main.clientHeight)main.scrollTop+=item.getBoundingClientRect().top-$('.bookHeader').getBoundingClientRect().bottom-14
  }
- if(a==='older'){arg=(arg+j+36)%36;role=-1;render()}
+ if(a==='older'&&data.stops[arg+j]){arg+=j;role=-1;wanted=-1;render()}
  if(a==='personShot'&&role!==j){role=j;const y=main.scrollTop;render();main.scrollTop=y}
  if(a==='reunion'){
    if(!Mountain.ready)return showNotice('Карта загружается…')
-   stack=[];scene='home';render()
-   if($('#arrivalNote').hidden)Field.replay(data,j,+z,resume)
+   replayState={y:main.scrollTop};scene='home';main.classList.add('replaying');render()
+   Field.replay(data,j,+z,()=>{
+     const y=replayState.y
+     replayState=null;main.classList.remove('replaying')
+     scene='stamp';render();main.scrollTop=y
+   })
  }
  if(a==='atlas'||a==='free'){
    if(!Mountain.ready)return showNotice('Карта загружается…')

@@ -29,9 +29,9 @@ test('joint streaks count consecutive shared days, with one day still open', () 
   assert.deepEqual([resumed.current,resumed.best,resumed.level,resumed.bothToday],[2,21,3,true]);
 });
 test('every unlock boundary and missing partner', () => {
-  for(const [n,level] of [[0,0],[6,0],[7,1],[13,1],[14,2],[20,2],[21,3],[29,3],[30,4],[365,4]]){
+  for(const [n,level] of [[0,0],[6,0],[7,1],[13,1],[14,2],[20,2],[21,3],[29,3],[30,4],[59,4],[60,5],[99,5],[100,6],[365,6]]){
     const s=H.shared([days(365),days(n)],today);
-    assert.deepEqual([s.current,s.level,s.next?.days],[n,level,[7,14,21,30][level]]);
+    assert.deepEqual([s.current,s.level,s.next?.days],[n,level,[7,14,21,30,60,100][level]]);
   }
   assert.equal(H.shared([days(45)],today).level,0);
   assert.equal(H.shared([days(45)],today).pair,false);
@@ -131,4 +131,75 @@ test('a completed camp does not imply a current joint streak',()=>{
   const past=days(35,today-5);
   const status=H.shared([past,days(41)],today);
   assert.deepEqual([status.level,status.best,status.current,status.bothToday],[4,35,0,false]);
+});
+
+test('date-only imports keep their logical day and a second measurement replaces the first',()=>{
+ const rows=H.daily([{timestamp:today*H.MS-7*3600e3,dayKey:H.iso(today),weight:90},entry(today,89)],today);
+ assert.deepEqual(rows.map(a=>[a.d,a.weight]),[[today,89]]);
+ assert.equal(H.daily([{timestamp:today*H.MS-7*3600e3,dayKey:H.iso(today),weight:90}],today)[0].d,today);
+});
+test('the last calendar days stay empty after a pause',()=>{
+ const win=H.windowFor([{d:today-4,weight:77},{d:today-2,weight:79}],7,today);
+ assert.equal(win.from,today-6);assert.equal(win.missing,5);assert.equal(win.gaps.length,3);
+ assert.equal(win.average,78);
+ const scale=H.timeScale(win.set,0,300,win.from,win.end);
+ assert.equal(scale.x(win.set[1]),200);assert.equal(scale.nearest(300),1);
+});
+test('a calendar period with no measurements distinguishes a gap from a zero',()=>{
+ const empty=H.windowFor([{d:today-30,weight:70}],14,today);
+ assert.equal(empty.average,null);assert.equal(empty.missing,14);
+ assert.deepEqual(empty.gaps,[{from:today-13,to:today}]);
+});
+test('goal overshoot never leaves a remainder in either direction',()=>{
+ for(const [a,b,c] of [[100,85,84.7],[70,76,76.3]])assert.deepEqual(H.progress(a,b,c),{pct:100,reached:true,left:0});
+ assert.equal(H.progress(100,81.2,97.1).pct,15);
+});
+test('current week includes December activities at the beginning of January',()=>{
+ const map=H.dayMap({days:[{date:'2026-12-31',workouts:[{km:3},null],sleepMin:455},{date:'2027-01-02',sleepMin:0}]});
+ const d=H.first('2027-01');
+ assert.equal(H.monday(d+1),d-4);
+ assert.equal(map.get(d-1).workouts.length,1);
+ assert.equal(map.get(d-1).sleep,455);
+ assert.equal(map.get(d+1).sleep,null);
+});
+
+test('two weeks compare only the days measured and respect the selected end date',()=>{
+  const rows=H.daily([entry(today-14,55),entry(today-13,81),entry(today-7,83),
+    entry(today-6,80),entry(today-4,83),entry(today,80),entry(today+1,60)],today+1);
+  const a=H.weighWeeks(rows,today);
+  assert.deepEqual(a.windows.map(w=>[w.from,w.to,w.mean,w.n]),
+    [[today-13,today-7,82,2],[today-6,today,81,3]]);
+  assert.equal(a.delta,-1);
+  assert.equal(H.weighWeeks(rows,today-4).delta,14);
+  assert.equal(H.weighWeeks(rows,today-8).delta,null);
+  assert.equal(H.weighWeeks([],today).delta,null);
+  assert.equal(H.weighWeeks(rows.slice(2),today).delta,null);
+});
+test('shared achievements keep their original date after a break and ignore future entries',()=>{
+  const user=days(116,today+3),partner=days(100,today-13).concat(days(8,today+3));
+  const badges=H.teamBadges([user,partner],today);
+  assert.deepEqual(badges.map(m=>m.date),[7,30,60,100].map(n=>H.iso(today-113+n)));
+  assert.equal(badges[0].current,5);
+  assert.equal(badges[0].best,100);
+  assert.equal(H.teamBadges([user],today).length,0);
+  assert.equal(H.teamBadges([days(90),days(59)],today)[2].status,'locked');
+});
+test('activity summary uses total matched time and distance and skips missing heart rates',()=>{
+  const a=H.sportSummary([{day:3,w:{sport:'бег',km:10,min:50,hr:152}},
+    {day:1,w:{sport:'бег',km:2,min:16,hr:138}},{day:2,w:{sport:'бег',min:40}},
+    {day:2,w:{sport:'вело',km:80,min:180,hr:192}}],'бег');
+  assert.deepEqual([a.km,a.minutes,a.pace,a.pulse,a.pulseN],[12,106,330,145,2]);
+  assert.deepEqual(a.points.map(x=>x.pace),[480,null,300]);
+});
+test('swim pace is seconds per 100m, bike speed km per hour, unknown values stay absent',()=>{
+  const sample=(sport,km,min)=>H.sportSummary([{day:1,w:{sport,km,min}}],sport);
+  assert.equal(sample('плавание',1.5,30).pace,120);
+  assert.equal(sample('велосипед',20,48).pace,25);
+  assert.equal(sample('бег',0,29).pace,null);
+  assert.equal(sample('бег',-2,0).pulse,null);
+  assert.equal(sample('силовая тренировка',null,30).minutes,30);
+});
+test('an award alone keeps its day in the diary even when there is no measurement',()=>{
+  const list=H.journal([],new Map([[today-2,{award:true}]]),today);
+  assert.deepEqual(list.map(a=>a.empty?[a.from,a.to]:a.d),[[today-1,today],today-2,[today-6,today-3]]);
 });

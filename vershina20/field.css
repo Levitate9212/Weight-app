@@ -154,3 +154,32 @@ body.connected #app{box-shadow:none}
 .connected #arrivalNote.comparisonNote .glass{--a:#ffab69;--b:#7fe3e0}
 .hill:has(.comparisonNote:not([hidden])) .simOpen{visibility:hidden}
 @media(max-width:390px){.connected #arrivalNote.comparisonNote .pill{font-size:12px;gap:5px}}
+
+.connected .hill .simOpen.pill{display:flex;align-items:center;gap:6px;min-height:43px;width:auto;padding:0 12px}
+.connected .hill:has(#arrivalNote:not([hidden])) .simOpen{visibility:hidden}
+.replaying .hill button:not([data-act=exit],[data-act=finishScene]),.replaying .homefoot{pointer-events:none;visibility:hidden}
+.bookTabs button{flex:auto;font-size:clamp(11px,3.3vw,14px);padding:0 3px}
+.round:disabled{opacity:.25}
+.decor summary{padding:10px 0;color:var(--gold);font-weight:700;cursor:pointer}
+.personal{display:flex;align-items:center;gap:8px;font-size:14px}
+@media(max-width:365px){
+ .connected .hill .simOpen.pill span{display:none}
+ .connected .hill .simOpen.pill{padding:0;width:44px}
+}
+
+.bookHeader{position:sticky;z-index:5;top:0;padding:8px 0 11px;background:var(--base);display:grid;gap:10px}
+.page:has(.bookHeader){padding-top:var(--safe)}
+.bookHeader .albumHeading{align-items:center}
+.bookHeader h2{font-size:18px}
+.connected .full #notice{bottom:calc(75px + var(--bt));pointer-events:none}
+
+.replaying .homefoot{display:none}
+.replaying #arrivalNote{bottom:calc(18px + var(--bt));max-width:calc(100% - var(--p) * 2)}
+
+.frameView .saveCard{position:absolute;top:12px;left:12px;display:flex;gap:7px;align-items:center;
+ min-height:42px;padding:0 13px;background:#0a1c2bdf;color:white;border:1px solid #ffffff35;font-size:14px;font-weight:700;border-radius:16px}
+.frameView .saveCard svg{color:#c6f86a}
+.exportCard img{width:auto;height:auto;max-height:53vh;max-height:53dvh;max-width:100%;margin:auto;border-radius:16px;display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;pointer-events:auto}
+.exportCard small{text-align:center;line-height:1.35}
+.exportButtons{display:flex;flex-wrap:wrap;gap:8px}
+.exportButtons .action{flex:1 1 124px;text-align:center;text-decoration:none;min-height:46px;font-size:14px;padding-inline:8px}
